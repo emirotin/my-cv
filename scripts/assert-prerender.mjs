@@ -45,7 +45,7 @@ for (const [match, html] of [
   assertIncludes(match, html, `https://www.googletagmanager.com/gtag/js?id=${analyticsId}`);
   assertIncludes(match, html, `gtag("config", "${analyticsId}")`);
   assertIncludes(match, html, `content="${googleSiteVerification}"`);
-  assertIncludes(match, html, `href="/fav.ico"`);
+  assertIncludes(match, html, `href="/favicon.ico"`);
   assertIncludes(match, html, `property="og:image" content="/images/me.jpg"`);
   assertIncludes(match, html, `name="twitter:image" content="/images/me.jpg"`);
 }
