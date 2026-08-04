@@ -22,6 +22,8 @@ const fontPackagePath = path.join(
   "geist-mono",
 );
 
+const maxPages = 2;
+
 const markdown = await readFile(inputPath, "utf8");
 const fontCss = await readFontCss();
 const html = String(
@@ -53,19 +55,31 @@ try {
       throw new Error("Geist Mono Variable did not load.");
     }
   });
-  await page.pdf({
+  const pdf = await page.pdf({
     path: outputPath,
     format: "Letter",
     preferCSSPageSize: true,
     printBackground: true,
   });
+  const pageCount = countPdfPages(pdf);
+
+  if (pageCount > maxPages) {
+    throw new Error(
+      `CV PDF is ${pageCount} pages; it must fit ${maxPages}. Trim ${path.relative(repoRoot, inputPath)}.`,
+    );
+  }
+
+  console.log(
+    `Printed ${path.relative(repoRoot, inputPath)} to ${path.relative(repoRoot, outputPath)} (${pageCount} pages)`,
+  );
 } finally {
   await browser.close();
 }
 
-console.log(
-  `Printed ${path.relative(repoRoot, inputPath)} to ${path.relative(repoRoot, outputPath)}`,
-);
+function countPdfPages(pdf) {
+  return (pdf.toString("latin1").match(/\/Type\s*\/Page(?![a-zA-Z])/g) ?? [])
+    .length;
+}
 
 async function readFontCss() {
   let css = (
