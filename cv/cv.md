@@ -118,9 +118,20 @@ Full-stack software engineer with 22 years in the software industry and 14+ year
  
 ---
  
-## Side Projects & Speaking
+## Side Projects
  
-- **@emirotin/zerp** — Lightweight HTML-based presentation engine, published to npm. Built using Claude as a development partner for research, prototyping, and code generation.
+- **[@emirotin/zerp](https://github.com/emirotin/zerp)** — Zero-config presentation engine, published to npm. Slides authored in Markdown or HTML build into a single self-contained deck that presents fully offline. Built-in contrast, font-size, and layout checks with machine-readable output give a tight verification loop, making it a natural fit for LLM-assisted authoring.
+- **avm** — Agentic virtual machine orchestrator for a private cloud or a single VPS. Provisions isolated, disposable workspaces where AI agents work autonomously at full speed — without ever putting the host or your data at risk. Closed source.
+- **avc** — The missing version control and snapshot layer for agentic development. Every agent action becomes a checkpointed, reviewable, instantly reversible step — making autonomous coding safe to trust. Closed source, in active development.
+- **AI Content Factory** — Unified content production platform where humans and AI agents collaborate as one team — shared workflows, shared accountability, continuous output. Closed source. Includes:
+  - **kaban** — Lean, fast, local-first kanban board designed for mixed human/agent teams — the shared task surface both work from.
+  - **akb** — Self-learning knowledge base and skills repository. Agents distill experience from every task into durable, versioned skills, making the whole system smarter over time.
+ 
+---
+ 
+## Speaking & Teaching
+ 
+- **"SUCH LARGE MUCH WOW: How LLMs Actually Work"** — Guest school lecture, 2026. From "Can machines think?" through perceptrons to modern LLMs, for a young audience. [Slides](/sls-llms/).
 - **Extracurricular teaching** — Regular instructor at educational schools in Serbia and Estonia, teaching math, algorithms, programming, and software engineering to students.
 - **"Signals: the 'New' State Management Primitive in JS, and Why You Should Care"** — Digit.dev, 2025. Why signals stand apart from the churn of JS state management libraries: a fundamental idea (traceable to the 1960s) converging across frameworks, heading toward a TC39 proposal, and semantically closer to normal variables than external stores.
 - **"Evolution of JavaScript"** — DevClub.EU, March 2023. Language history, design mistakes, the standardization process, and significant modern changes.
