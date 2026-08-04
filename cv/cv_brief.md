@@ -43,8 +43,7 @@ Full-stack software engineer with 22 years in the software industry and 14+ year
  
 *Online entertainment platform. Owned the full technical stack end-to-end as primary IC and team lead (1–3 direct reports).*
  
-- Introduced Payload CMS and built the integration layer pulling content from CMS, external game catalogs, and SEO metadata into a Next.js frontend.
-- Managed cross-functional coordination between marketing, SEO, and catalog teams, designing systems that gave each group autonomous control over their domain.
+- Introduced Payload CMS and built the integration layer pulling content from CMS, external game catalogs, and SEO metadata into a Next.js frontend — giving marketing, SEO, and catalog teams autonomous control over their domains.
 ---
  
 ### Principal Full-Stack Engineer · Cosuno · 2022 – 2023
@@ -52,7 +51,7 @@ Full-stack software engineer with 22 years in the software industry and 14+ year
 *German construction-tech company digitizing standards compliance, bills of material, and procurement workflows.*
  
 - Replaced third-party PDF export service (€2–3K/mo) with in-house Headless Chromium solution — eliminated page-count limits, reduced export times from minutes to seconds.
-- Worked on complex spreadsheet-like Bill of Materials component with nested groups, validations, formulas, and Excel/PDF exports as part of a six-engineer team.
+- Built a spreadsheet-like Bill of Materials component (nested groups, validations, formulas, Excel/PDF exports) on a six-engineer team.
 ---
  
 ### Software Engineer · Play North · 2018 – 2022
@@ -65,7 +64,7 @@ Full-stack software engineer with 22 years in the software industry and 14+ year
  
 *Open-source chatbot platform — "WordPress for chatbots." Visual flow editor with NLP skills, deployment to cloud, and analytics.*
  
-- Designed the Ghost File System: a versioning layer tracking cloud config edits, detecting drift from git, and providing a CLI sync that pulls changes back as clean, reviewable diffs — solving the tension between non-technical users editing in production and developers needing version control.
+- Designed the Ghost File System: a versioning layer tracking cloud config edits, detecting drift from git, and providing a CLI sync that pulls changes back as clean, reviewable diffs.
 ---
  
 ### Full-Stack Engineer · Resin.io (now Balena) · 2014 – 2017
@@ -83,7 +82,9 @@ Full-stack software engineer with 22 years in the software industry and 14+ year
  
 **BSc in Applied Mathematics & Computer Science** + **MSc in Statistics** — Belarusian State University
  
-Regular speaker at DevClub.EU and Digit.dev on JavaScript evolution, signals, async patterns, and hiring practices. Instructor at educational schools in Serbia and Estonia (math, algorithms, programming). Published **@emirotin/zerp** — lightweight HTML presentation engine built with Claude as a development partner.
+Regular speaker at DevClub.EU and Digit.dev on JavaScript evolution, signals, async patterns, and hiring practices. Instructor at educational schools in Serbia and Estonia (math, algorithms, programming). Published **@emirotin/zerp** — zero-config presentation engine with machine-readable checks, built for LLM-assisted authoring.
+ 
+**Current focus:** building a closed-source suite of agentic infrastructure — VM orchestration for autonomous agents, agentic version control/snapshots, and a human–AI content production platform.
  
 ---
  
