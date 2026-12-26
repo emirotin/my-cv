@@ -30,10 +30,7 @@ function getGitFiles() {
     },
   );
 
-  return output
-    .toString("utf8")
-    .split("\0")
-    .filter(Boolean);
+  return output.toString("utf8").split("\0").filter(Boolean);
 }
 
 function hashFile(file) {

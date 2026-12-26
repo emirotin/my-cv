@@ -141,7 +141,13 @@ async function renderGlyphTemplates(options) {
   return renderSvgGlyphTemplates(options);
 }
 
-async function renderBrowserGlyphTemplates({ cellHeight, cellWidth, charset, fontFamily, fontSize }) {
+async function renderBrowserGlyphTemplates({
+  cellHeight,
+  cellWidth,
+  charset,
+  fontFamily,
+  fontSize,
+}) {
   const { chromium } = await import("@playwright/test");
   const browser = await chromium.launch();
 
@@ -328,8 +334,7 @@ function buildTargetInkBuffer(data, info, options) {
     const normalized = clamp((luminance[pixel] - blackPoint) / span, 0, 1);
     const curve = Math.pow(1 - normalized, options.toneGamma);
     const scaledCurve = clamp(curve * options.inkScale, 0, 1);
-    const baseInk =
-      options.inkFloor + scaledCurve * (options.inkCeiling - options.inkFloor);
+    const baseInk = options.inkFloor + scaledCurve * (options.inkCeiling - options.inkFloor);
     const darkness = smoothstep(options.shimmerDarkThreshold, 1, curve);
     const cellX = Math.floor(x / options.cellWidth);
     const cellY = Math.floor(y / options.cellHeight);
@@ -628,10 +633,7 @@ function parseArgs(argv) {
         parsed.contrastWeight = parseNonNegativeNumber(value.text, "contrast-weight");
         break;
       case "detail-high-percentile":
-        parsed.detailHighPercentile = parseUnitInterval(
-          value.text,
-          "detail-high-percentile",
-        );
+        parsed.detailHighPercentile = parseUnitInterval(value.text, "detail-high-percentile");
         break;
       case "detail-weight":
         parsed.detailWeight = parseNonNegativeNumber(value.text, "detail-weight");
@@ -761,10 +763,7 @@ async function readTerminalPortraitConfig() {
     ),
     portraitCharset: readStringProperty(parsed, "portraitCharset"),
     portraitContrastWeight: readNonNegativeNumberProperty(parsed, "portraitContrastWeight"),
-    portraitDetailHighPercentile: readUnitIntervalProperty(
-      parsed,
-      "portraitDetailHighPercentile",
-    ),
+    portraitDetailHighPercentile: readUnitIntervalProperty(parsed, "portraitDetailHighPercentile"),
     portraitDetailWeight: readNonNegativeNumberProperty(parsed, "portraitDetailWeight"),
     portraitFaceDetailBoost: readNonNegativeNumberProperty(parsed, "portraitFaceDetailBoost"),
     portraitFit: parseFit(readStringProperty(parsed, "portraitFit")),

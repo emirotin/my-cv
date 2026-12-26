@@ -40,7 +40,10 @@ const maskableIcon = await buildInsetImage({
 const svgIcon = await buildSvgIcon(options.input);
 
 await writeFile(path.join(options.outputDir, "favicon.ico"), buildIco([icon32Raw]));
-await copyFile(path.join(options.outputDir, "favicon.ico"), path.join(options.outputDir, "fav.ico"));
+await copyFile(
+  path.join(options.outputDir, "favicon.ico"),
+  path.join(options.outputDir, "fav.ico"),
+);
 await writeFile(path.join(options.outputDir, "icon.svg"), svgIcon);
 await writeFile(path.join(options.outputDir, "apple-touch-icon.png"), appleTouchIcon);
 await writeFile(path.join(options.outputDir, "icon-192.png"), icon192);

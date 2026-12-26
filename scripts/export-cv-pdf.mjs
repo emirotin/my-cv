@@ -9,18 +9,10 @@ import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 
-const repoRoot = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-);
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const inputPath = path.join(repoRoot, "cv", "cv_brief.md");
 const outputPath = path.join(repoRoot, "cv", "eugene_mirotin_cv.pdf");
-const fontPackagePath = path.join(
-  repoRoot,
-  "node_modules",
-  "@fontsource-variable",
-  "geist-mono",
-);
+const fontPackagePath = path.join(repoRoot, "node_modules", "@fontsource-variable", "geist-mono");
 
 const maxPages = 2;
 const footerText = "Eugene Mirotin · emirotin@gmail.com · cv.mirotin.online";
@@ -78,8 +70,7 @@ try {
 }
 
 function countPdfPages(pdf) {
-  return (pdf.toString("latin1").match(/\/Type\s*\/Page(?![a-zA-Z])/g) ?? [])
-    .length;
+  return (pdf.toString("latin1").match(/\/Type\s*\/Page(?![a-zA-Z])/g) ?? []).length;
 }
 
 async function readFontCss() {
@@ -91,9 +82,7 @@ async function readFontCss() {
     )
   ).join("\n");
 
-  const fileNames = [...css.matchAll(/url\(\.\/files\/([^)]+)\)/g)].map(
-    (match) => match[1],
-  );
+  const fileNames = [...css.matchAll(/url\(\.\/files\/([^)]+)\)/g)].map((match) => match[1]);
 
   for (const fileName of new Set(fileNames)) {
     const font = await readFile(path.join(fontPackagePath, "files", fileName));
