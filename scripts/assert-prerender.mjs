@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 
+const siteUrl = "https://cv.mirotin.online/";
 const analyticsId = "G-QJ225E7TQE";
 const googleSiteVerification = "1a7IQKDRhoR_F_NmvHr3Njs5uB2rXhYaBBpswdcnQO4";
 
@@ -38,16 +39,18 @@ const cvHtml = readFileSync(cvMatch, "utf8");
 assertIncludes(cvMatch, cvHtml, "<h1");
 assertIncludes(cvMatch, cvHtml, "Eugene Mirotin");
 
-for (const [match, html] of [
-  [rootMatch, rootHtml],
-  [cvMatch, cvHtml],
+for (const [match, html, canonicalUrl] of [
+  [rootMatch, rootHtml, siteUrl],
+  [cvMatch, cvHtml, `${siteUrl}cv/`],
 ]) {
   assertIncludes(match, html, `https://www.googletagmanager.com/gtag/js?id=${analyticsId}`);
   assertIncludes(match, html, `gtag("config", "${analyticsId}")`);
   assertIncludes(match, html, `content="${googleSiteVerification}"`);
   assertIncludes(match, html, `href="/favicon.ico"`);
-  assertIncludes(match, html, `property="og:image" content="/images/me.jpg"`);
-  assertIncludes(match, html, `name="twitter:image" content="/images/me.jpg"`);
+  assertIncludes(match, html, `property="og:image" content="${siteUrl}images/me.jpg"`);
+  assertIncludes(match, html, `name="twitter:image" content="${siteUrl}images/me.jpg"`);
+  assertIncludes(match, html, `rel="canonical" href="${canonicalUrl}"`);
+  assertIncludes(match, html, `property="og:url" content="${canonicalUrl}"`);
 }
 
 console.log(`Verified prerendered root HTML at ${rootMatch}`);

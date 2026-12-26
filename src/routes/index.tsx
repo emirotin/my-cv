@@ -9,15 +9,20 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { getCvMarkdown } from "@/lib/cv";
-import { SITE_DESCRIPTION } from "@/lib/site-metadata";
+import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site-metadata";
 
 export const Route = createFileRoute("/")({
   head: () => ({
+    links: [{ rel: "canonical", href: SITE_URL }],
     meta: [
       { title: "Eugene Mirotin - Interactive CV Assistant" },
       {
         name: "description",
         content: SITE_DESCRIPTION,
+      },
+      {
+        property: "og:url",
+        content: SITE_URL,
       },
       {
         property: "og:title",

@@ -5,18 +5,23 @@ import { DownloadCvPdfButton } from "@/components/download-cv-pdf-button";
 import { PageContent, PageHeader, PageShell } from "@/components/page-layout";
 import { Button } from "@/components/ui/button";
 import { getCvHtml } from "@/lib/cv";
-import { SITE_IMAGE } from "@/lib/site-metadata";
+import { CV_URL, SITE_IMAGE } from "@/lib/site-metadata";
 
 const CV_DESCRIPTION =
   "CV of Eugene Mirotin, Staff Software Engineer focused on applied AI and autonomous agents.";
 
 export const Route = createFileRoute("/cv")({
   head: () => ({
+    links: [{ rel: "canonical", href: CV_URL }],
     meta: [
       { title: "Eugene Mirotin - CV" },
       {
         name: "description",
         content: CV_DESCRIPTION,
+      },
+      {
+        property: "og:url",
+        content: CV_URL,
       },
       {
         property: "og:title",
