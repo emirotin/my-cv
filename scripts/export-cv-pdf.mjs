@@ -23,6 +23,7 @@ const fontPackagePath = path.join(
 );
 
 const maxPages = 2;
+const footerText = "Eugene Mirotin · emirotin@gmail.com · cv.mirotin.online";
 
 const markdown = await readFile(inputPath, "utf8");
 const fontCss = await readFontCss();
@@ -115,7 +116,21 @@ function renderDocument(content, fontCss) {
 
       @page {
         size: Letter;
-        margin: 0.5in 0.25in 0.25in 0.5in;
+        margin: 0.4in 0.4in 0.5in 0.4in;
+
+        @bottom-left {
+          content: "${footerText}";
+          color: #475569;
+          font-family: "Geist Mono Variable", monospace;
+          font-size: 8pt;
+        }
+
+        @bottom-right {
+          content: "Page " counter(page) " of " counter(pages);
+          color: #475569;
+          font-family: "Geist Mono Variable", monospace;
+          font-size: 8pt;
+        }
       }
 
       :root {
@@ -134,7 +149,7 @@ function renderDocument(content, fontCss) {
         background: #ffffff;
         font-family: "Geist Mono Variable", ui-monospace, "SFMono-Regular", Consolas, monospace;
         font-size: 10pt;
-        line-height: 1.32;
+        line-height: 1.26;
       }
 
       main {
@@ -195,7 +210,7 @@ function renderDocument(content, fontCss) {
       }
 
       hr {
-        margin: 8pt 0;
+        margin: 6pt 0;
         border: 0;
         border-top: 0.6pt solid #d7dee8;
       }

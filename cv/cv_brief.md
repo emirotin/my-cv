@@ -1,7 +1,8 @@
 # Eugene Mirotin
  
-**Staff Software Engineer**
-Tallinn, Estonia · Remote · [github.com/emirotin](https://github.com/emirotin)
+**Staff Software Engineer** · Tallinn, Estonia · Remote
+
+[emirotin@gmail.com](mailto:emirotin@gmail.com) · [cv.mirotin.online](https://cv.mirotin.online) · [github.com/emirotin](https://github.com/emirotin)
  
 ---
  
