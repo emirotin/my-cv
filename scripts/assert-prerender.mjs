@@ -55,6 +55,7 @@ for (const [match, html, canonicalUrl] of [
 }
 
 for (const [fileName, expected] of [
+  ["_headers", "max-age=31536000, immutable"],
   ["404.html", "Page not found"],
   ["cv.md", "# Eugene Mirotin"],
   ["eugene_mirotin_cv.pdf", "%PDF"],
