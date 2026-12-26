@@ -34,6 +34,7 @@
     --color-secondary: var(--secondary);
     --color-primary-foreground: var(--primary-foreground);
     --color-primary: var(--primary);
+    --color-link: var(--link);
     --color-popover-foreground: var(--popover-foreground);
     --color-popover: var(--popover);
     --color-card-foreground: var(--card-foreground);
@@ -57,11 +58,12 @@
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.148 0.004 228.8);
     --primary: oklch(0.496 0.265 301.924);
+    --link: var(--primary);
     --primary-foreground: oklch(0.977 0.014 308.299);
     --secondary: oklch(0.967 0.001 286.375);
     --secondary-foreground: oklch(0.21 0.006 285.885);
     --muted: oklch(0.963 0.002 197.1);
-    --muted-foreground: oklch(0.56 0.021 213.5);
+    --muted-foreground: oklch(0.54 0.021 213.5);
     --accent: oklch(0.963 0.002 197.1);
     --accent-foreground: oklch(0.218 0.008 223.9);
     --destructive: oklch(0.577 0.245 27.325);
@@ -92,6 +94,7 @@
     --popover: oklch(0.218 0.008 223.9);
     --popover-foreground: oklch(0.987 0.002 197.1);
     --primary: oklch(0.438 0.218 303.724);
+    --link: oklch(0.76 0.15 303.724);
     --primary-foreground: oklch(0.977 0.014 308.299);
     --secondary: oklch(0.274 0.006 286.033);
     --secondary-foreground: oklch(0.985 0 0);
@@ -229,7 +232,7 @@
 }
 
 .cv-content a {
-    @apply text-primary underline underline-offset-2;
+    @apply text-link underline underline-offset-2;
 }
 
 .cv-content hr {
