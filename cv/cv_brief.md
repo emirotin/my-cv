@@ -83,7 +83,7 @@ Applied AI and full-stack engineer building autonomous agents and the systems th
  
 Regular speaker at DevClub.EU and Digit.dev on JavaScript evolution, signals, async patterns, and hiring practices. Instructor at educational schools in Serbia and Estonia (math, algorithms, programming). Published **@emirotin/zerp** — zero-config presentation engine with machine-readable checks, built for LLM-assisted authoring.
  
-**Current focus:** building a closed-source suite of agentic infrastructure — VM orchestration for autonomous agents, agentic version control/snapshots, and a human–AI content production platform.
+**Side projects:** a closed-source suite of agentic infrastructure — VM orchestration for autonomous agents, agentic version control/snapshots, and a human–AI content production platform.
  
 ---
  

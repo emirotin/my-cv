@@ -46,17 +46,17 @@ export const NATIVE_TOOL_MODEL_IDS = new Set([
 export const EVAL_MODELS: Array<EvalModel> = [
   {
     id: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC",
-    label: "Current baseline: Qwen2.5 0.5B q4f32",
+    label: "Qwen2.5 0.5B q4f32",
     nativeTools: false,
-    note: "Small baseline currently used by the app.",
+    note: "Smallest candidate, for the lightest VRAM budget.",
     selectedByDefault: true,
     vramMb: 1060.2,
   },
   {
     id: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC",
-    label: "Qwen2.5 1.5B q4f32",
+    label: "Current baseline: Qwen2.5 1.5B q4f32",
     nativeTools: false,
-    note: "Still light, usually stronger than the 0.5B baseline.",
+    note: "Default model currently used by the app.",
     selectedByDefault: true,
     vramMb: 1888.97,
   },
