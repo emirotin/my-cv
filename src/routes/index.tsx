@@ -81,17 +81,21 @@ function HomeRoute() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex flex-wrap gap-2">
+                <Badge variant="secondary">AI agents</Badge>
+                <Badge variant="secondary">Agent harnesses</Badge>
+                <Badge variant="secondary">Computer use</Badge>
+                <Badge variant="secondary">LLM evals</Badge>
                 <Badge variant="secondary">TypeScript</Badge>
-                <Badge variant="secondary">React</Badge>
                 <Badge variant="secondary">Node.js</Badge>
+                <Badge variant="secondary">React</Badge>
                 <Badge variant="secondary">PostgreSQL</Badge>
                 <Badge variant="secondary">Temporal</Badge>
-                <Badge variant="secondary">AI workflows</Badge>
               </div>
               <Separator />
               <p className="text-sm leading-6 text-muted-foreground">
-                Full-stack engineer with 22 years in the software industry and 14+ years of hands-on
-                engineering experience, focused on ambiguous product and infrastructure problems.
+                Applied AI and full-stack engineer building autonomous agents and the systems that
+                make them safe and dependable. 22 years in the software industry, 14+ of them in
+                hands-on engineering.
               </p>
               <div className="grid gap-2">
                 <Button
@@ -112,19 +116,21 @@ function HomeRoute() {
             <CardHeader>
               <CardTitle>Recent Focus</CardTitle>
               <CardDescription>
-                AI product infrastructure, assistants, and memory systems.
+                Autonomous AI agents, from the browser they use to the guardrails around them.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <ul className="space-y-3 text-sm leading-6 text-muted-foreground">
                 <li>
-                  Streaming AI podcast generation across LLM, TTS, live transcription, Redis
-                  Streams, and SSE.
+                  Browser agent with human takeover, step-level approvals, and secrets the model
+                  never sees.
                 </li>
-                <li>Zero-downtime Firestore to PostgreSQL migration for 20M+ records.</li>
+                <li>Agentic inboxes: every agent gets its own email address to work from.</li>
                 <li>
-                  In-browser timeline editor architecture for TTS, media, and export workflows.
+                  Autonomous bug-fixing loop where coding agents confirm, fix, and review, and
+                  people merge.
                 </li>
+                <li>AI slides agent, with an LLM-judge benchmark to measure its output.</li>
               </ul>
             </CardContent>
           </Card>

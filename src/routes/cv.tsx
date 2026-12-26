@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { getCvHtml } from "@/lib/cv";
 import { SITE_IMAGE } from "@/lib/site-metadata";
 
-const CV_DESCRIPTION = "A CV of Eugene Mirotin, Staff Software Engineer.";
+const CV_DESCRIPTION =
+  "CV of Eugene Mirotin, Staff Software Engineer focused on applied AI and autonomous agents.";
 
 export const Route = createFileRoute("/cv")({
   head: () => ({

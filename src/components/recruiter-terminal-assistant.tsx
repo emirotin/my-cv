@@ -36,7 +36,7 @@ type RecruiterAssistantSessionOptions = {
 };
 
 const GREETING =
-  "I am the personal assistant for Eugene Mirotin, a Staff Software Engineer based in Tallinn. I can answer recruiter questions from Eugene's CV and provide Eugene's contact details when it is time to follow up.";
+  "I am the personal assistant for Eugene Mirotin, a Staff Software Engineer based in Tallinn who builds autonomous AI agents. I can answer recruiter questions from Eugene's CV and provide Eugene's contact details when it is time to follow up.";
 
 const DEFAULT_MODEL_ID = "Qwen2.5-1.5B-Instruct-q4f32_1-MLC";
 
@@ -466,7 +466,7 @@ function buildFallbackAnswer(userText: string, cvMarkdown: string) {
   );
 
   if (bestSections.length === 0) {
-    return "I do not see a directly supported answer in the CV. Eugene is a Staff Software Engineer with deep TypeScript, React, Node.js, PostgreSQL, cloud infrastructure, and AI workflow experience.";
+    return "I do not see a directly supported answer in the CV. Eugene is a Staff Software Engineer focused on applied AI and autonomous agents, with deep TypeScript, React, Node.js, PostgreSQL, and cloud infrastructure experience.";
   }
 
   return `From Eugene's CV: ${bestSections.join(" ")}`;
