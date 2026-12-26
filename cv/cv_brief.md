@@ -35,7 +35,7 @@ Applied AI and full-stack engineer building autonomous agents and the systems th
 - **Platform (Oct 2025 – Sep 2026):** Led the AI slides agent (specialist subagent, HTML-to-PowerPoint converter) and built its benchmark with a three-model LLM judge panel. Hardened the assistant's harness: subagent budgets, tool restrictions, and data-exfiltration defenses.
 - Led the design and delivery of a persistent memory service for AI assistants, served via MCP. Cut AI podcast generation from 60s to 15–25s with parallel script, TTS, and transcription streaming.
 - **AI Studio (Oct 2024 – Oct 2025):** Led the ground-up rebuild of Voice Over Studio v2, an in-browser timeline editor for audio, video, and images. Migrated 20M+ records from Firestore to PostgreSQL with zero downtime, cutting projected runtime from days to under two hours.
-- **AI API (Apr – Oct 2024):** Designed the OAuth token flow for client-side TTS and led the developer dashboard redesign, with a shared design system later adopted across teams.
+- **AI API (Apr – Oct 2024):** Added an OAuth token flow alongside standard API keys for secure client-side TTS, and led the developer dashboard redesign, with a shared design system later adopted across teams.
 ---
  
 ### Tech Lead / Principal Engineer · Moon Rocket · 2023 – 2024

@@ -58,7 +58,7 @@ Applied AI and full-stack engineer building autonomous agents and the systems th
 
 **AI API Team (Apr 2024 – Oct 2024)**
  
-- Designed and implemented OAuth token flow for client-side TTS integration, replacing long-lived API keys. Built the backend token issuance, a reference Node.js relay implementation for customers, and an automatic token refresh manager in the JavaScript SDK.
+- Designed and implemented an OAuth token flow alongside standard API keys, so customers can call TTS directly from client apps with short-lived tokens instead of exposing a key. Built the backend token issuance, a reference Node.js relay implementation for customers, and an automatic token refresh manager in the JavaScript SDK.
 - Led a full redesign of the developer dashboard and built a shared design system (React, Tailwind, Storybook, Chromatic) that was later adopted by the AI Studio team as the foundation for the Voice Over Studio v2 redesign.
 - Created a streaming audio delivery system using presigned URLs and PostgreSQL LISTEN/NOTIFY, allowing HTML audio elements to consume TTS output in near real-time without authentication headers.
 ---
