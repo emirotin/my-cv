@@ -7,19 +7,19 @@ Tallinn, Estonia · Remote · [github.com/emirotin](https://github.com/emirotin)
  
 ## Profile
  
-Full-stack software engineer with 22 years in the software industry and 14+ years of hands-on engineering experience, progressing from business analysis into architecture, infrastructure, and technical leadership. Known for taking ambiguous, hard problems—where the desired outcome is clear but no implementation path exists—and shipping production solutions that become core product differentiators. Deep experience with Node.js/TypeScript, React, PostgreSQL, and cloud infrastructure. Comfortable leading small teams, mentoring engineers, and making pragmatic architectural decisions at scale-up pace.
+Applied AI and full-stack engineer building autonomous agents and the systems that make them safe and dependable: agent harnesses, computer use, human-in-the-loop controls, evals, and durable execution. Backed by 22 years in the software industry and 14+ years of hands-on engineering, from business analysis to architecture, infrastructure, and technical leadership. Known for taking ambiguous, hard problems—where the desired outcome is clear but no implementation path exists—and shipping production solutions that become core product differentiators. Deep experience with Node.js/TypeScript, React, PostgreSQL, and cloud infrastructure. Comfortable leading small teams, mentoring engineers, and making pragmatic architectural decisions at scale-up pace.
  
 ---
  
 ## Core Skills
  
+**AI / LLM:** Agent harnesses, subagents, computer use, human-in-the-loop, LLM evals, agent memory, MCP, prompt-injection defense, TTS/STT pipelines; Claude Code, Codex, Vercel AI SDK, Vertex AI
 **Languages:** TypeScript, JavaScript, HTML, CSS
 **Frontend:** React, Next.js, Signals, SVG
 **Backend:** Node.js, NestJS, Temporal
 **Data:** PostgreSQL, Firestore, BigQuery, Redis
 **Infrastructure:** AWS, GCP, Docker, Headless Chromium
 **Practices:** System design, data migrations, streaming architectures, API design, OAuth, code review culture, feature flags, CI/CD
-**AI / LLM:** Daily user of Claude Code and Codex for development workflows; Vertex AI, Vercel AI SDK, TTS/STT pipelines, prompt engineering
  
 ---
  
@@ -27,23 +27,34 @@ Full-stack software engineer with 22 years in the software industry and 14+ year
  
 ### Senior Software Engineer · Speechify · 2024 – Present
  
-*AI-powered text-to-speech platform. Moved across three teams in two years, each time brought in to raise technical quality and unblock delivery.*
+*AI-powered text-to-speech platform, now also building AI agents for business. Moved across four teams in under three years, each time brought in to raise technical quality and unblock delivery.*
  
-**Platform Team (Oct 2025 – Present)**
+**Maui: Autonomous AI Agents (Sep 2026 – Present)**
  
+*AI coworkers for businesses, each with its own cloud computer, browser, and permissions.*
+ 
+- Designed and co-built the browser agent, from spike to working feature in about a week: a vision-based computer-use loop driving a cloud browser, with live view, human takeover, and hand-back on web and phone.
+- Made browser tasks durable Temporal workflows that can wait hours for a person and hand work in progress to the new version on deploy.
+- Built human-in-the-loop controls for consequential actions: purchases, sends, and form submissions pause for approval, and each approval covers only the exact step shown.
+- Designed credential handling that keeps passwords and one-time codes away from the model: an encrypted vault, server-side form filling, Google sign-in, and website accounts owned by the agent itself.
+- Designed and built agentic inboxes: every agent gets its own email address, so it can complete sign-ups on its own, with codes and links masked from the model. Now extending them into a work channel, where owners email a task to their agent and get the answer by reply, with sender verification guarding against spoofed requests.
+- Designed and built an autonomous bug-fixing loop for the team's coding agents: one agent confirms and prioritizes bugs, an assigner dispatches them, and others fix and review. People keep the final merge. Hundreds of tickets completed in the first two months.
+
+**Platform Team (Oct 2025 – Sep 2026)**
+ 
+- Led the AI slides agent: a specialist subagent that writes, validates, and exports presentations, with a custom HTML-to-PowerPoint converter and a template library.
+- Built an internal benchmark that scores generated decks with a three-model LLM judge panel, calibrated against published scores, and used it to iterate on the agent's skill prompts.
+- Hardened the AI assistant's harness: shared compute budgets across subagents, blocks on irreversible tools in unattended runs, compaction for long conversations, and data-exfiltration defenses.
 - Optimized AI podcast generation pipeline from 60+ seconds to 15–25 seconds by orchestrating parallel streaming: Gemini script generation streams into TTS, which streams audio chunks through Redis-backed presigned URLs to the client, with concurrent Deepgram transcription for speech marks.
-- Migrated background jobs from Bull to Temporal, implementing dynamic worker provisioning to scale with demand and eliminate idle resource costs.
-- Built a persistent memory system for AI assistants that ingests user signals (reading history, events), extracts profile attributes and core memories, and serves them to the conversational agent via MCP — enabling context-aware, personalized interactions across sessions.
+- Led the design and delivery of a persistent memory service for AI assistants, turning user activity into context for personalized text and voice conversations, served via MCP.
+- Built a queue-aware autoscaler and versioned, drain-aware deployments for Temporal workers, scaling background jobs with demand and keeping long-running workflows alive across releases.
 
 **AI Studio Team (Oct 2024 – Oct 2025)**
  
-- Led the ground-up rebuild of Voice Over Studio v2, an in-browser timeline editor for mixing TTS audio, music, video, and images. Shipped to production with measurably better user satisfaction from UX research.
-- Replaced absolute block positioning with a relative positioning data model that captures semantic intent ("block B follows block A, zero gap"), eliminating cascading recalculations and database write storms. Used signals for reactive position computation on the frontend.
-- Migrated 20M+ records from Firestore to PostgreSQL using a zero-downtime strategy: double writes, BigQuery-accelerated snapshot transfer via a custom producer-consumer pipeline with backpressure, feature-flagged read switchover, and full cutover.
-- Built the producer-consumer migration tool in Node.js with async generators, controlled parallelism, memory caps, and Postgres batch-insert optimization respecting the 32K cell limit. Reduced migration runtime from projected days to under two hours.
-- Introduced Temporal for export job orchestration, replacing Bull. Built an adapter layer that auto-discovers relevant NestJS service classes and binds their methods as Temporal activities, preserving the team's existing DI patterns.
-- Prototyped the AI Podcast feature end-to-end: deep research sourcing, speaker profile generation, voice casting from a directory, script generation, TTS synthesis, preview, and export.
-- Drove code review culture transformation by leading by example—personally reviewing ~30% of the team's pull requests to unblock delivery and raise quality standards.
+- Led the ground-up rebuild of Voice Over Studio v2, an in-browser timeline editor for mixing TTS audio, music, video, and images. A relative-positioning data model and signals eliminated cascading recalculations and database write storms.
+- Migrated 20M+ records from Firestore to PostgreSQL with zero downtime, using double writes, feature-flagged cutover, and a custom backpressured pipeline that cut runtime from projected days to under two hours.
+- Prototyped the AI Podcast feature end-to-end, from deep research and voice casting to script, TTS synthesis, and export.
+- Introduced Temporal with an adapter that exposes NestJS services as activities, and raised review standards by personally reviewing ~30% of the team's pull requests.
 
 **AI API Team (Apr 2024 – Oct 2024)**
  

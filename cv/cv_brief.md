@@ -7,19 +7,19 @@ Tallinn, Estonia · Remote · [github.com/emirotin](https://github.com/emirotin)
  
 ## Profile
  
-Full-stack software engineer with 22 years in the software industry and 14+ years of hands-on engineering experience, progressing from business analysis into architecture, infrastructure, and technical leadership. Known for taking ambiguous, hard problems—where the desired outcome is clear but no implementation path exists—and shipping production solutions that become core product differentiators. Deep expertise in Node.js/TypeScript, React, PostgreSQL, and cloud infrastructure. Comfortable leading small teams, mentoring engineers, and making pragmatic architectural decisions at scale-up pace.
+Applied AI and full-stack engineer building autonomous agents and the systems that make them safe and dependable: agent harnesses, computer use, human-in-the-loop controls, evals, and durable execution. Backed by 22 years in the software industry and 14+ years of hands-on engineering, from business analysis to architecture, infrastructure, and technical leadership. Known for taking ambiguous, hard problems—where the desired outcome is clear but no implementation path exists—and shipping production solutions that become core product differentiators. Deep experience with Node.js/TypeScript, React, PostgreSQL, and cloud infrastructure. Comfortable leading small teams, mentoring engineers, and making pragmatic architectural decisions at scale-up pace.
  
 ---
  
 ## Core Skills
  
+**AI / LLM:** Agent harnesses, subagents, computer use, human-in-the-loop, LLM evals, agent memory, MCP, prompt-injection defense, TTS/STT pipelines; Claude Code, Codex, Vercel AI SDK, Vertex AI
 **Languages:** TypeScript, JavaScript, HTML, CSS
 **Frontend:** React, Next.js, Signals, SVG
 **Backend:** Node.js, NestJS, Temporal
 **Data:** PostgreSQL, Firestore, BigQuery, Redis
 **Infrastructure:** AWS, GCP, Docker, Headless Chromium
 **Practices:** System design, data migrations, streaming architectures, API design, OAuth, CI/CD
-**AI / LLM:** Claude Code, Codex; Vertex AI, Vercel AI SDK, TTS/STT pipelines, prompt engineering, MCP integrations
  
 ---
  
@@ -27,16 +27,15 @@ Full-stack software engineer with 22 years in the software industry and 14+ year
  
 ### Senior Software Engineer · Speechify · 2024 – Present
  
-*AI-powered text-to-speech platform. Moved across three teams in two years, each time brought in to raise technical quality and unblock delivery.*
+*AI-powered text-to-speech platform, now also building AI agents for business. Moved across four teams in under three years, each time brought in to raise technical quality and unblock delivery.*
  
-- Optimized AI podcast generation pipeline from 60s → 15–25s by orchestrating parallel streaming: Gemini script generation streams into TTS, which streams audio chunks through Redis-backed presigned URLs to the client, with concurrent Deepgram transcription for speech marks.
-- Migrated 20M+ records from Firestore to PostgreSQL with zero downtime: double writes, BigQuery-accelerated snapshot transfer via a custom producer-consumer pipeline with backpressure and Postgres batch-insert optimization (32K cell limit). Reduced projected migration time from days to under two hours.
-- Led ground-up rebuild of Voice Over Studio v2, an in-browser timeline editor for mixing TTS audio, music, video, and images. Replaced absolute block positioning with a relative model capturing semantic intent, eliminating cascading recalculations and write storms. Used signals for reactive position computation.
-- Built a persistent memory system for AI assistants that ingests user signals (reading history, events), extracts profile attributes and core memories, and serves them to the conversational agent via MCP — enabling context-aware, personalized interactions across sessions.
-- Designed OAuth token flow for client-side TTS integration, replacing long-lived API keys. Built backend token issuance, a reference Node.js relay for customers, and automatic token refresh in the JavaScript SDK.
-- Introduced Temporal for job orchestration (replacing Bull) with an adapter layer that auto-discovers NestJS service classes and binds methods as Temporal activities, preserving existing DI patterns. Implemented dynamic worker provisioning.
-- Prototyped AI Podcast feature end-to-end: deep research sourcing, speaker profiles, voice casting, script generation, TTS synthesis, preview, and export.
-- Drove code review culture — personally reviewed ~30% of team PRs. Led developer dashboard redesign and built a shared design system (React, Tailwind, Storybook, Chromatic) later adopted across teams.
+- **Maui, autonomous AI agents (Sep 2026 – Present):** Designed and co-built the browser agent: a vision-based computer-use loop on a cloud browser with human takeover, step-level approvals, and secrets the model never sees. Its tasks run as durable Temporal workflows that can wait hours for a person and survive deploys.
+- Designed and built agentic inboxes: each agent has its own email address to complete sign-ups on its own; now extending them so owners can assign work by email.
+- Designed and built an autonomous bug-fixing loop in which coding agents confirm, prioritize, fix, and review bugs, and people keep the final merge.
+- **Platform (Oct 2025 – Sep 2026):** Led the AI slides agent (specialist subagent, HTML-to-PowerPoint converter) and built its benchmark with a three-model LLM judge panel. Hardened the assistant's harness: subagent budgets, tool restrictions, and data-exfiltration defenses.
+- Led the design and delivery of a persistent memory service for AI assistants, served via MCP. Cut AI podcast generation from 60s to 15–25s with parallel script, TTS, and transcription streaming.
+- **AI Studio (Oct 2024 – Oct 2025):** Led the ground-up rebuild of Voice Over Studio v2, an in-browser timeline editor for audio, video, and images. Migrated 20M+ records from Firestore to PostgreSQL with zero downtime, cutting projected runtime from days to under two hours.
+- **AI API (Apr – Oct 2024):** Designed the OAuth token flow for client-side TTS and led the developer dashboard redesign, with a shared design system later adopted across teams.
 ---
  
 ### Tech Lead / Principal Engineer · Moon Rocket · 2023 – 2024
