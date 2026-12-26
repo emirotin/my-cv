@@ -1,8 +1,34 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { type Plugin, defineConfig } from "vite";
+
+/** Publishes the CV at stable URLs, as Markdown and PDF, for agents and links. */
+function publishCvFiles(): Plugin {
+  const cvDir = path.resolve(import.meta.dirname, "cv");
+
+  return {
+    name: "publish-cv-files",
+    apply: "build",
+    applyToEnvironment: (environment) => environment.name === "client",
+    generateBundle() {
+      const markdown = readFileSync(path.join(cvDir, "cv.md"), "utf8");
+
+      this.emitFile({
+        fileName: "cv.md",
+        source: markdown.replaceAll("](/", "](https://cv.mirotin.online/"),
+        type: "asset",
+      });
+      this.emitFile({
+        fileName: "eugene_mirotin_cv.pdf",
+        source: readFileSync(path.join(cvDir, "eugene_mirotin_cv.pdf")),
+        type: "asset",
+      });
+    },
+  };
+}
 
 export default defineConfig({
   server: {
@@ -35,6 +61,7 @@ export default defineConfig({
     }),
     tailwindcss(),
     viteReact(),
+    publishCvFiles(),
   ],
   resolve: {
     alias: {

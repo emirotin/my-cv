@@ -9,11 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { getCvMarkdown } from "@/lib/cv";
-import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site-metadata";
+import { PERSON_JSON_LD, SITE_DESCRIPTION, SITE_URL } from "@/lib/site-metadata";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     links: [{ rel: "canonical", href: SITE_URL }],
+    scripts: [{ type: "application/ld+json", children: PERSON_JSON_LD }],
     meta: [
       { title: "Eugene Mirotin - Interactive CV Assistant" },
       {

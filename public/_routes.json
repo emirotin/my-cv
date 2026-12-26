@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "include": ["/*"],
+  "exclude": ["/assets/*", "/images/*", "/sls-llms/*", "/*.png", "/*.ico", "/*.svg", "/*.pdf"]
+}

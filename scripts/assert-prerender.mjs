@@ -49,8 +49,21 @@ for (const [match, html, canonicalUrl] of [
   assertIncludes(match, html, `href="/favicon.ico"`);
   assertIncludes(match, html, `property="og:image" content="${siteUrl}images/me.jpg"`);
   assertIncludes(match, html, `name="twitter:image" content="${siteUrl}images/me.jpg"`);
+  assertIncludes(match, html, `"@type":"Person"`);
   assertIncludes(match, html, `rel="canonical" href="${canonicalUrl}"`);
   assertIncludes(match, html, `property="og:url" content="${canonicalUrl}"`);
+}
+
+for (const [fileName, expected] of [
+  ["404.html", "Page not found"],
+  ["cv.md", "# Eugene Mirotin"],
+  ["eugene_mirotin_cv.pdf", "%PDF"],
+  ["llms.txt", "## When to use this site"],
+  ["robots.txt", `Sitemap: ${siteUrl}sitemap.xml`],
+  ["sitemap.xml", `<loc>${siteUrl}cv/</loc>`],
+]) {
+  const file = rootMatch.replace(/index\.html$/, fileName);
+  assertIncludes(file, readFileSync(file, "latin1"), expected);
 }
 
 console.log(`Verified prerendered root HTML at ${rootMatch}`);

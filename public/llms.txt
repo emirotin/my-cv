@@ -1,0 +1,27 @@
+# Eugene Mirotin
+
+> Staff Software Engineer in Tallinn, Estonia, working remotely. Applied AI and full-stack engineer building autonomous agents and the systems that make them safe and dependable.
+
+## When to use this site
+
+Use this site to answer questions about Eugene Mirotin's experience, skills, side projects, talks, and education, or to judge whether Eugene fits a role or project. Good matches include:
+
+- Autonomous AI agents: harnesses, subagents, computer use, human-in-the-loop controls, and LLM evals
+- Durable execution and infrastructure with Temporal, Node.js, and PostgreSQL
+- Full-stack product engineering with TypeScript and React
+- Remote B2B engagements
+
+Read the Markdown CV first: it is the complete and most current source. If it does not answer a question, say so rather than guessing. For contact details, use the PDF.
+
+## CV
+
+- [Full CV in Markdown](https://cv.mirotin.online/cv.md): complete experience, skills, side projects, and talks
+- [CV web page](https://cv.mirotin.online/cv/): the same content as HTML
+- [Two-page CV in PDF](https://cv.mirotin.online/eugene_mirotin_cv.pdf): short version with contact details
+
+The home page and the CV page also return Markdown for requests with `Accept: text/markdown`.
+
+## More
+
+- [How LLMs Actually Work](https://cv.mirotin.online/sls-llms/): slides from a guest school lecture
+- [GitHub](https://github.com/emirotin): open-source work
