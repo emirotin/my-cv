@@ -1,7 +1,7 @@
 {
-  "name": "Eugene Mirotin - CV Assistant",
+  "name": "Eugene Mirotin - Interactive CV",
   "short_name": "Eugene CV",
-  "description": "Eugene Mirotin, applied AI and full-stack engineer building autonomous agents. CV with an interactive in-browser AI assistant.",
+  "description": "Eugene Mirotin, applied AI and full-stack engineer building autonomous agents. CV with an in-browser AI demo.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#edf1f0",

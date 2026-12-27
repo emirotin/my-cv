@@ -16,7 +16,7 @@ export const Route = createFileRoute("/")({
     links: [{ rel: "canonical", href: SITE_URL }],
     scripts: [{ type: "application/ld+json", children: PERSON_JSON_LD }],
     meta: [
-      { title: "Eugene Mirotin - Interactive CV Assistant" },
+      { title: "Eugene Mirotin - Interactive CV" },
       {
         name: "description",
         content: SITE_DESCRIPTION,
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/")({
       },
       {
         property: "og:title",
-        content: "Eugene Mirotin - Interactive CV Assistant",
+        content: "Eugene Mirotin - Interactive CV",
       },
       {
         property: "og:description",
@@ -35,7 +35,7 @@ export const Route = createFileRoute("/")({
       },
       {
         name: "twitter:title",
-        content: "Eugene Mirotin - Interactive CV Assistant",
+        content: "Eugene Mirotin - Interactive CV",
       },
       {
         name: "twitter:description",

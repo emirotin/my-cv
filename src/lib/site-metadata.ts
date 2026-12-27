@@ -1,6 +1,6 @@
-const SITE_TITLE = "Eugene Mirotin - CV Assistant";
+const SITE_TITLE = "Eugene Mirotin - Interactive CV";
 const SITE_DESCRIPTION =
-  "Eugene Mirotin, applied AI and full-stack engineer building autonomous agents. CV with an interactive in-browser AI assistant.";
+  "Eugene Mirotin, applied AI and full-stack engineer building autonomous agents. CV with an in-browser AI demo.";
 const SITE_URL = "https://cv.mirotin.online/";
 const CV_URL = `${SITE_URL}cv/`;
 const SITE_IMAGE = `${SITE_URL}images/me.jpg`;
