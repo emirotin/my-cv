@@ -157,7 +157,7 @@ function NotFoundRoute() {
           <div className="text-sm font-medium text-muted-foreground">404</div>
           <h2 className="text-3xl font-semibold tracking-normal text-foreground">Page not found</h2>
           <p className="text-sm leading-6 text-muted-foreground">
-            This CV assistant does not have a page at the requested address.
+            This site does not have a page at the requested address.
           </p>
           <Button nativeButton={false} render={<Link to="/" />}>
             <RiArrowLeftLine aria-hidden="true" />

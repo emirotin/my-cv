@@ -5,6 +5,8 @@ export const ASSISTANT_MODEL_ID_WITHOUT_F16 = "MiniCPM5-2B-q4f32_1-MLC";
 /** WebLLM defaults to 4096, of which the CV alone takes about 3000. */
 export const ASSISTANT_CONTEXT_WINDOW = 8192;
 export const ASSISTANT_MAX_TOKENS = 520;
+/** Both versions of the model are the same size. */
+export const ASSISTANT_DOWNLOAD_GB = 1.4;
 
 export type EvalModel = {
   id: string;

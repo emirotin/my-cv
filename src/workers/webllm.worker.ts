@@ -1,5 +1,6 @@
 import {
   CreateMLCEngine,
+  hasModelInCache,
   type ChatCompletion,
   type ChatCompletionRequest,
   type InitProgressReport,
@@ -25,7 +26,17 @@ type WorkerUnloadRequest = {
   type: "unload";
 };
 
-type WorkerRequest = WorkerLoadRequest | WorkerChatCompletionRequest | WorkerUnloadRequest;
+type WorkerIsDownloadedRequest = {
+  id: number;
+  type: "isDownloaded";
+  modelId: string;
+};
+
+type WorkerRequest =
+  | WorkerIsDownloadedRequest
+  | WorkerLoadRequest
+  | WorkerChatCompletionRequest
+  | WorkerUnloadRequest;
 
 type WorkerResponse =
   | {
@@ -58,6 +69,11 @@ self.onmessage = (message: MessageEvent<WorkerRequest>) => {
 
 async function handleRequest(request: WorkerRequest) {
   try {
+    if (request.type === "isDownloaded") {
+      postResult(request.id, await hasModelInCache(request.modelId));
+      return;
+    }
+
     if (request.type === "load") {
       const modelId = await loadModel(request);
       postResult(request.id, { modelId });

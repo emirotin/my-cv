@@ -83,7 +83,14 @@ type WorkerUnloadRequest = {
   type: "unload";
 };
 
+type WorkerIsDownloadedRequest = {
+  id: number;
+  type: "isDownloaded";
+  modelId: string;
+};
+
 type ClientWorkerRequest =
+  | Omit<WorkerIsDownloadedRequest, "id">
   | Omit<WorkerLoadRequest, "id">
   | Omit<WorkerChatCompletionRequest, "id">
   | Omit<WorkerUnloadRequest, "id">;
@@ -133,10 +140,7 @@ export async function createWebLlmEngine({
   modelId,
   onProgress,
 }: CreateWebLlmEngineOptions): Promise<WebLlmEngine> {
-  const worker = new Worker(new URL("../workers/webllm.worker.ts", import.meta.url), {
-    type: "module",
-  });
-  const client = new WebLlmWorkerClient(worker);
+  const client = createWorkerClient();
   const loadResult = (await client.request(
     {
       contextWindowSize,
@@ -169,6 +173,27 @@ export async function createWebLlmEngine({
         type: "unload",
       }) as Promise<void>,
   };
+}
+
+/** Whether the browser still holds the whole model, so loading it needs no download. */
+export async function isModelDownloaded(modelId: string): Promise<boolean> {
+  const client = createWorkerClient();
+
+  try {
+    return (await client.request({ modelId, type: "isDownloaded" })) === true;
+  } catch {
+    return false;
+  } finally {
+    client.terminate();
+  }
+}
+
+function createWorkerClient() {
+  return new WebLlmWorkerClient(
+    new Worker(new URL("../workers/webllm.worker.ts", import.meta.url), {
+      type: "module",
+    }),
+  );
 }
 
 class WebLlmWorkerClient {

@@ -9,7 +9,7 @@ async function expectTerminalMenuReady(page: Page) {
   await expect(rows).toContainText("Welcome to Eugene Mirotin's interactive CV terminal.");
   await expect(rows).toContainText("> 1. See CV");
   await expect(rows).toContainText("2. Send email");
-  await expect(rows).toContainText("3. Launch interactive LLM assistant");
+  await expect(rows).toContainText("3. Try the in-browser AI demo");
 
   return rows;
 }
@@ -46,7 +46,7 @@ test("unknown route renders the app not found page", async ({ page }) => {
   await page.goto("/missing-route");
 
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
-  await expect(page.getByText("This CV assistant does not have a page")).toBeVisible();
+  await expect(page.getByText("This site does not have a page")).toBeVisible();
   await expect(page.getByRole("button", { name: "Assistant" })).toBeVisible();
   await expect(page.locator("p").filter({ hasText: "Not Found" })).toHaveCount(0);
 });
@@ -264,7 +264,7 @@ test("mobile terminal arrow selection does not duplicate the menu heading", asyn
   await page.keyboard.press("ArrowDown");
   await expect(page.locator(".xterm-rows")).toContainText("> 2. Send email");
   await page.keyboard.press("ArrowDown");
-  await expect(page.locator(".xterm-rows")).toContainText("> 3. Launch interactive LLM assistant");
+  await expect(page.locator(".xterm-rows")).toContainText("> 3. Try the in-browser AI demo");
   await page.keyboard.press("ArrowUp");
   await expect(page.locator(".xterm-rows")).toContainText("> 2. Send email");
 
@@ -339,9 +339,62 @@ test.describe("assistant terminal integration", () => {
 
     const rows = page.locator(".xterm-rows");
     await expect(rows).toContainText("storage buffers per shader stage");
-    await expect(rows).toContainText("Continuing with CV search fallback");
+    await expect(rows).toContainText("plain search, not an AI model");
     await expect(rows).toContainText("recruiter>");
   });
+
+  for (const width of [1280, 390]) {
+    test(`demo explains itself and asks before downloading at ${width}px`, async ({ page }) => {
+      const modelRequests: Array<string> = [];
+      page.on("request", (request) => {
+        if (/huggingface|webllm\.worker/.test(request.url())) {
+          modelRequests.push(request.url());
+        }
+      });
+      await page.addInitScript(() => {
+        Object.defineProperty(window.navigator, "gpu", {
+          configurable: true,
+          value: {
+            requestAdapter: async () => ({
+              features: new Set(["shader-f16"]),
+              limits: { maxStorageBuffersPerShaderStage: 10 },
+            }),
+          },
+        });
+      });
+      await page.setViewportSize({ height: 1000, width });
+
+      await page.goto("/");
+      const rows = await expectTerminalMenuReady(page);
+      await page.getByTestId("recruiter-terminal").click();
+      await page.keyboard.press("3");
+      await expect(rows).toContainText("In-browser AI demo");
+      await expect(rows).toContainText("1.4 GB download");
+
+      // One row per option keeps them tappable.
+      const downloadOption = rows.locator("> div", { hasText: "> 1. Download and start (1.4 GB)" });
+      await expect(downloadOption).toHaveCount(1);
+
+      // Earlier menus stay on screen, so check that the new one is drawn below them.
+      await page.keyboard.press("3");
+      await expect(rows).toContainText(/> 3\. Back[\s\S]*> 3\. Try the in-browser AI demo/);
+      await page.waitForTimeout(100);
+      await page.keyboard.press("3");
+      await expect(downloadOption).toHaveCount(1);
+
+      const option = rows.locator("> div", { hasText: "2. Search the CV instead" }).last();
+      const optionBox = await option.boundingBox();
+      expect(optionBox).not.toBeNull();
+      await page.mouse.click(optionBox!.x + 60, optionBox!.y + optionBox!.height / 2);
+      await expect(rows).toContainText("plain search, not an AI model");
+      await expect(rows).toContainText("recruiter>");
+      await page.keyboard.type("Does he have Temporal experience?");
+      await page.keyboard.press("Enter");
+      await expect(rows).toContainText("From the CV:");
+      await expect(rows).toContainText("Temporal workflows");
+      expect(modelRequests).toEqual([]);
+    });
+  }
 
   test("send_email tool prints plain contact details", async ({ page }) => {
     await page.goto("/?noai=1");

@@ -2,6 +2,7 @@ import { CONTACT_TERMINAL_TEXT } from "@/lib/contact";
 import { readPartialAnswer, trimConversation } from "@/lib/assistant-conversation";
 import {
   ASSISTANT_CONTEXT_WINDOW,
+  ASSISTANT_DOWNLOAD_GB,
   ASSISTANT_MAX_TOKENS,
   ASSISTANT_MODEL_ID,
   ASSISTANT_MODEL_ID_WITHOUT_F16,
@@ -12,6 +13,7 @@ import {
 } from "@/lib/eval-config";
 import {
   createWebLlmEngine,
+  isModelDownloaded,
   type ChatMessage,
   type InitProgress,
   type WebLlmEngine,
@@ -26,11 +28,28 @@ export type AssistantTerminalApi = {
 
 type RecruiterAssistantSessionOptions = {
   cvMarkdown: string;
+  /** Answer from a plain CV search, without the model or its download. */
+  searchOnly?: boolean;
   term: AssistantTerminalApi;
 };
 
+/** What starting the assistant means for this visitor. */
+export type AssistantAvailability = "downloaded" | "needs-download" | "search-only";
+
 const GREETING =
-  "I am the personal assistant for Eugene Mirotin, a Staff Software Engineer based in Tallinn who builds autonomous AI agents. I can answer recruiter questions from Eugene's CV and provide Eugene's contact details when it is time to follow up.";
+  "Ask me about Eugene's work. I am a small AI model running in this browser tab, so I can be slow and sometimes wrong: the CV has the facts.";
+const SEARCH_GREETING =
+  "Ask about Eugene's work and I will show the matching parts of the CV. This is a plain search, not an AI model.";
+const DOWNLOADED_MODEL_STORAGE_KEY = "cv-assistant-model";
+const PROGRESS_BAR_WIDTH = 10;
+const MAX_SEARCH_RESULTS = 3;
+
+export const DEMO_TITLE = "In-browser AI demo";
+export const DEMO_NOTICE = [
+  "This is a small AI model running entirely in your browser tab, with no server behind it. Your questions stay on this device.",
+  "It is a tech demo, not a full-size assistant: answers take a few seconds and can be wrong. For the facts, read the CV.",
+];
+export const DEMO_DOWNLOAD_NOTICE = `It needs a one-time ${ASSISTANT_DOWNLOAD_GB} GB download, so Wi-Fi is best. Your browser keeps it for your next visit.`;
 
 // The CV averages over four characters per token, so this leaves a margin for denser text.
 const MAX_CONVERSATION_CHARS = (ASSISTANT_CONTEXT_WINDOW - ASSISTANT_MAX_TOKENS) * 3.5;
@@ -40,6 +59,7 @@ const MIN_WEBLLM_STORAGE_BUFFERS_PER_SHADER_STAGE = 10;
 
 export function startRecruiterAssistantSession({
   cvMarkdown,
+  searchOnly = false,
   term,
 }: RecruiterAssistantSessionOptions) {
   let disposed = false;
@@ -49,9 +69,7 @@ export function startRecruiterAssistantSession({
   let enginePromise: Promise<WebLlmEngine | null> | undefined;
   let engineStatus: "fallback" | "idle" | "loading" | "ready" = "idle";
   let conversationReady = false;
-  let lastProgressPercent = -1;
-  let renderedLoadingMessageCount = 0;
-  const loadingMessages: Array<string> = [];
+  let progressLine = "";
   let messages: Array<ChatMessage> = [
     {
       role: "system",
@@ -61,9 +79,7 @@ export function startRecruiterAssistantSession({
   ];
 
   term.focus();
-  writeBanner(term);
   const isLoadingEngine = startEngineLoad();
-  renderLoadingMessages(term);
 
   if (!isLoadingEngine) {
     markConversationReady(term);
@@ -122,45 +138,33 @@ export function startRecruiterAssistantSession({
   }
 
   function startEngineLoad() {
-    if (!shouldLoadWebLlm()) {
+    if (searchOnly || !shouldLoadWebLlm()) {
       engineStatus = "fallback";
-      queueLoadingMessage("Local model loading skipped; using CV search fallback.");
       return false;
     }
 
     if (!hasWebGpu()) {
       engineStatus = "fallback";
-      queueLoadingMessage(
-        "WebGPU is not available here, so I will answer from the CV search fallback.",
-      );
+      writeStatus("WebGPU is not available here, so the AI model cannot run.");
       return false;
     }
 
     engineStatus = "loading";
-    queueLoadingMessage("Checking local WebGPU support...");
-    enginePromise = loadCompatibleWebLlm((progress) => {
-      const percent =
-        typeof progress.progress === "number" ? Math.round(progress.progress * 100) : -1;
-
-      if (percent >= 0 && percent !== lastProgressPercent) {
-        lastProgressPercent = percent;
-        if (percent % 10 === 0 || percent >= 98) {
-          queueLoadingMessage(`Loading local model: ${percent}%`);
-        }
-        return;
-      }
-
-      if (progress.text) {
-        queueLoadingMessage(progress.text);
-      }
+    enginePromise = loadCompatibleWebLlm(({ progress = 0, text = "" }) => {
+      writeProgress(
+        text.startsWith("Fetching param cache")
+          ? formatDownloadProgress(progress)
+          : "Starting the model...",
+      );
     })
       .then((engine) => {
+        rememberDownloadedModel(engine.modelId);
         if (disposed) {
           return engine;
         }
 
         engineStatus = "ready";
-        queueLoadingMessage("Local in-browser model is ready.");
+        writeStatus("The model is ready.");
         markConversationReady(term);
         return engine;
       })
@@ -170,35 +174,33 @@ export function startRecruiterAssistantSession({
         }
 
         engineStatus = "fallback";
-        queueLoadingMessage(`Local model failed to initialize: ${getErrorMessage(error)}`);
-        queueLoadingMessage("Continuing with CV search fallback.");
+        writeStatus(`The AI model could not start: ${getErrorMessage(error)}`);
         markConversationReady(term);
         return null;
       });
     return true;
   }
 
-  function queueLoadingMessage(message: string) {
+  function writeStatus(message: string) {
     if (disposed) {
       return;
     }
 
-    if (loadingMessages.at(-1) === message) {
+    if (progressLine) {
+      term.write("\r\n");
+      progressLine = "";
+    }
+    writeSystem(term, message);
+  }
+
+  /** Rewrites a single line in place while the model downloads and starts. */
+  function writeProgress(message: string) {
+    if (disposed || conversationReady || message === progressLine) {
       return;
     }
 
-    loadingMessages.push(message);
-    if (!conversationReady) {
-      writeSystem(term, message);
-      renderedLoadingMessageCount = loadingMessages.length;
-    }
-  }
-
-  function renderLoadingMessages(term: AssistantTerminalApi) {
-    for (const message of loadingMessages.slice(renderedLoadingMessageCount)) {
-      writeSystem(term, message);
-    }
-    renderedLoadingMessageCount = loadingMessages.length;
+    term.write(`\r\x1b[2K${formatTerminalSystemMessage(message)}`);
+    progressLine = message;
   }
 
   function markConversationReady(term: AssistantTerminalApi) {
@@ -206,9 +208,9 @@ export function startRecruiterAssistantSession({
       return;
     }
 
-    renderLoadingMessages(term);
     conversationReady = true;
-    writeAssistant(term, GREETING);
+    term.writeln("");
+    writeAssistant(term, engineStatus === "fallback" ? SEARCH_GREETING : GREETING);
     prompt(term);
   }
 
@@ -365,6 +367,52 @@ export async function runSendEmailTool() {
   return CONTACT_TERMINAL_TEXT;
 }
 
+export async function getAssistantAvailability(): Promise<AssistantAvailability> {
+  if (!shouldLoadWebLlm() || !hasWebGpu()) {
+    return "search-only";
+  }
+
+  const compatibility = await getWebLlmGpuCompatibility();
+  if (compatibility.status !== "compatible") {
+    return "search-only";
+  }
+
+  const modelId = selectModelId(compatibility.supportsF16);
+  // The full check loads the AI runtime, so only do it for visitors who had the model before.
+  const wasDownloaded = readDownloadedModelId() === modelId;
+
+  return wasDownloaded && (await isModelDownloaded(modelId)) ? "downloaded" : "needs-download";
+}
+
+function selectModelId(supportsF16: boolean) {
+  return supportsF16 ? ASSISTANT_MODEL_ID : ASSISTANT_MODEL_ID_WITHOUT_F16;
+}
+
+function readDownloadedModelId() {
+  try {
+    return window.localStorage.getItem(DOWNLOADED_MODEL_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberDownloadedModel(modelId: string) {
+  try {
+    window.localStorage.setItem(DOWNLOADED_MODEL_STORAGE_KEY, modelId);
+  } catch {
+    // Without storage the visitor is simply asked again next time.
+  }
+}
+
+/** Kept under 37 characters so it stays on one row, even on phones. */
+function formatDownloadProgress(progress: number) {
+  const filled = Math.round(progress * PROGRESS_BAR_WIDTH);
+  const bar = "#".repeat(filled).padEnd(PROGRESS_BAR_WIDTH, ".");
+  const downloaded = (progress * ASSISTANT_DOWNLOAD_GB).toFixed(1);
+
+  return `[${bar}] ${Math.round(progress * 100)}% ${downloaded}/${ASSISTANT_DOWNLOAD_GB} GB`;
+}
+
 async function loadCompatibleWebLlm(onProgress: (progress: InitProgress) => void) {
   const compatibility = await getWebLlmGpuCompatibility();
 
@@ -380,7 +428,7 @@ async function loadCompatibleWebLlm(onProgress: (progress: InitProgress) => void
 
   return createWebLlmEngine({
     contextWindowSize: ASSISTANT_CONTEXT_WINDOW,
-    modelId: compatibility.supportsF16 ? ASSISTANT_MODEL_ID : ASSISTANT_MODEL_ID_WITHOUT_F16,
+    modelId: selectModelId(compatibility.supportsF16),
     onProgress,
   });
 }
@@ -441,34 +489,44 @@ function isEmailToolRequest(text: string) {
   return asksContact && targetsEugene;
 }
 
+/** Picks the CV lines that share the most words with the question, in CV order. */
 function buildFallbackAnswer(userText: string, cvMarkdown: string) {
-  const sections = cvMarkdown
-    .split(/\n(?=##? )/g)
-    .map((section) => section.trim())
-    .filter(Boolean);
   const queryTokens = tokenize(userText);
-  const scoredSections = sections
-    .map((section) => ({
-      score: Array.from(tokenize(section)).filter((token) => queryTokens.has(token)).length,
-      section,
-    }))
-    .filter(({ score }) => score > 0)
-    .sort((left, right) => right.score - left.score);
-  const bestSections = scoredSections.slice(0, 2).map(({ section }) =>
-    section
-      .replace(/^#+\s+/gm, "")
-      .split("\n")
-      .filter((line) => line.trim().length > 0)
-      .slice(0, 5)
-      .join(" "),
-  );
+  let heading = "";
+  const lines = cvMarkdown.split("\n").flatMap((line, index) => {
+    const text = line
+      .replace(/^[-#\s]+/, "")
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+      .replaceAll("*", "")
+      .trim();
 
-  if (bestSections.length === 0) {
-    return "I do not see a directly supported answer in the CV. Eugene is a Staff Software Engineer focused on applied AI and autonomous agents, with deep TypeScript, React, Node.js, PostgreSQL, and cloud infrastructure experience.";
+    if (/^#|^\*\*[^*]+\*\*$/.test(line.trim())) {
+      heading = text;
+      return [];
+    }
+
+    const score = Array.from(tokenize(text)).filter((token) => queryTokens.has(token)).length;
+    return score > 0 ? [{ heading, index, score, text }] : [];
+  });
+  const matches = lines
+    .sort((left, right) => right.score - left.score || left.index - right.index)
+    .slice(0, MAX_SEARCH_RESULTS)
+    .sort((left, right) => left.index - right.index);
+
+  if (matches.length === 0) {
+    return "Nothing in the CV matches that. Try a technology, company, or role, such as Temporal or Speechify.";
   }
 
-  return `From Eugene's CV: ${bestSections.join(" ")}`;
+  return ["From the CV:", ...matches.map((match) => `- ${match.heading}: ${match.text}`)].join(
+    "\n",
+  );
 }
+
+const SEARCH_STOP_WORDS = new Set(
+  "about and any are can did does eugene for from has have his how mirotin the their them they was what when where which who why with worked you".split(
+    " ",
+  ),
+);
 
 function tokenize(value: string) {
   return new Set(
@@ -476,14 +534,9 @@ function tokenize(value: string) {
       .toLowerCase()
       .replace(/[^a-z0-9+#/.-]+/g, " ")
       .split(/\s+/)
-      .filter((token) => token.length > 2),
+      .map((token) => token.replace(/^[./-]+|[./-]+$/g, ""))
+      .filter((token) => token.length > 2 && !SEARCH_STOP_WORDS.has(token)),
   );
-}
-
-function writeBanner(term: AssistantTerminalApi) {
-  term.writeln("\x1b[32mEugene Mirotin CV Assistant\x1b[0m");
-  term.writeln("browser-local assistant session");
-  term.writeln("");
 }
 
 function writeAssistant(term: AssistantTerminalApi, text: string) {

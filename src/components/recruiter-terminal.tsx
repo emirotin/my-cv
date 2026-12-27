@@ -1,7 +1,11 @@
 import { type CSSProperties, useEffect, useRef } from "react";
 import {
   type AssistantTerminalApi,
+  DEMO_DOWNLOAD_NOTICE,
+  DEMO_NOTICE,
+  DEMO_TITLE,
   formatTerminalSystemMessage,
+  getAssistantAvailability,
   runSendEmailTool,
   startRecruiterAssistantSession,
 } from "@/components/recruiter-terminal-assistant";
@@ -23,6 +27,7 @@ import {
   ASCII_PORTRAIT_SOURCE as MOBILE_ASCII_PORTRAIT_SOURCE,
   ASCII_PORTRAIT_WIDTH as MOBILE_ASCII_PORTRAIT_WIDTH,
 } from "@/lib/ascii-portrait-mobile";
+import { ASSISTANT_DOWNLOAD_GB } from "@/lib/eval-config";
 import terminalPortraitConfig from "@/lib/terminal-portrait-config.json";
 import { cn } from "@/lib/utils";
 
@@ -121,7 +126,23 @@ const MENU_OPTIONS: Array<MenuOption> = [
   },
   {
     id: 3,
-    label: "Launch interactive LLM assistant",
+    label: "Try the in-browser AI demo",
+  },
+];
+
+// Labels must fit one row of the phone terminal to stay tappable.
+const DEMO_MENU_OPTIONS: Array<MenuOption> = [
+  {
+    id: 1,
+    label: `Download and start (${ASSISTANT_DOWNLOAD_GB} GB)`,
+  },
+  {
+    id: 2,
+    label: "Search the CV instead",
+  },
+  {
+    id: 3,
+    label: "Back",
   },
 ];
 
@@ -180,6 +201,7 @@ export function RecruiterTerminal({ className, cvMarkdown }: RecruiterTerminalPr
     let menuRendered = false;
     let menuRenderedRowCount = 0;
     let menuLinks: Array<MenuLink> = [];
+    let menuOptions = MENU_OPTIONS;
     let selectedOptionIndex = 0;
     let menuRenderQueue = Promise.resolve();
 
@@ -311,7 +333,7 @@ export function RecruiterTerminal({ className, cvMarkdown }: RecruiterTerminalPr
       }
 
       if (data.includes("\r")) {
-        const selectedOption = MENU_OPTIONS[selectedOptionIndex] ?? MENU_OPTIONS[0];
+        const selectedOption = menuOptions[selectedOptionIndex] ?? menuOptions[0];
         if (!selectedOption) {
           return;
         }
@@ -324,7 +346,7 @@ export function RecruiterTerminal({ className, cvMarkdown }: RecruiterTerminalPr
         return;
       }
 
-      const option = findMenuOptionAtPoint(terminal, event.clientX, event.clientY);
+      const option = findMenuOptionAtPoint(terminal, menuOptions, event.clientX, event.clientY);
       if (!option) {
         return;
       }
@@ -334,8 +356,7 @@ export function RecruiterTerminal({ className, cvMarkdown }: RecruiterTerminalPr
     }
 
     async function moveSelection(term: TerminalApi, delta: number) {
-      selectedOptionIndex =
-        (selectedOptionIndex + delta + MENU_OPTIONS.length) % MENU_OPTIONS.length;
+      selectedOptionIndex = (selectedOptionIndex + delta + menuOptions.length) % menuOptions.length;
       await queueMenuRender(term, { replace: true });
     }
 
@@ -344,9 +365,19 @@ export function RecruiterTerminal({ className, cvMarkdown }: RecruiterTerminalPr
         return;
       }
 
-      selectedOptionIndex = MENU_OPTIONS.findIndex((option) => option.id === optionId);
+      selectedOptionIndex = menuOptions.findIndex((option) => option.id === optionId);
       menuBusy = true;
       await queueMenuRender(term, { replace: true });
+
+      if (menuOptions === DEMO_MENU_OPTIONS) {
+        if (optionId === 3) {
+          await showMenu(term, MENU_OPTIONS, 2);
+          return;
+        }
+
+        await startAssistant(term, { searchOnly: optionId === 2 });
+        return;
+      }
 
       if (optionId === 1) {
         await writeAsync(term, "\r\nOpening /cv...\r\n");
@@ -356,21 +387,54 @@ export function RecruiterTerminal({ className, cvMarkdown }: RecruiterTerminalPr
 
       if (optionId === 2) {
         const contactText = await runSendEmailTool();
-        await writeAsync(term, `\r\n${formatTerminalSystemMessage(contactText)}\r\n\r\n`);
-        menuRendered = false;
-        await renderMenu(term, { replace: false });
-        menuBusy = false;
+        await writeAsync(term, `\r\n${formatTerminalSystemMessage(contactText)}\r\n`);
+        await showMenu(term, MENU_OPTIONS, selectedOptionIndex);
         return;
       }
 
+      const availability = await getAssistantAvailability();
+      if (disposed) {
+        return;
+      }
+
+      if (availability !== "search-only") {
+        await writeDemoNotice(term, availability === "needs-download");
+      }
+
+      if (availability === "needs-download") {
+        await showMenu(term, DEMO_MENU_OPTIONS, 0);
+        return;
+      }
+
+      await startAssistant(term, { searchOnly: false });
+    }
+
+    async function showMenu(
+      term: TerminalApi,
+      options: Array<MenuOption>,
+      initialOptionIndex: number,
+    ) {
+      menuOptions = options;
+      selectedOptionIndex = initialOptionIndex;
+      menuRendered = false;
+      await writeAsync(term, "\r\n");
+      await renderMenu(term, { replace: false });
+      menuBusy = false;
+    }
+
+    async function startAssistant(term: TerminalApi, { searchOnly }: { searchOnly: boolean }) {
       menuActive = false;
       menuLinks = [];
       menuRenderedRowCount = 0;
       menuDataSubscription?.dispose();
       menuDataSubscription = undefined;
-      await writeAsync(term, "\r\nLaunching interactive LLM assistant...\r\n\r\n");
+      await writeAsync(term, "\r\n");
+      if (disposed) {
+        return;
+      }
       assistantSession = startRecruiterAssistantSession({
         cvMarkdown,
+        searchOnly,
         term,
       });
     }
@@ -381,7 +445,7 @@ export function RecruiterTerminal({ className, cvMarkdown }: RecruiterTerminalPr
     }
 
     async function renderMenu(term: TerminalApi, { replace }: { replace: boolean }) {
-      const lines = buildMenuLines(selectedOptionIndex);
+      const lines = buildMenuLines(menuOptions, selectedOptionIndex);
       const renderedRowCount = countWrappedTerminalRows(lines, term.cols);
 
       if (replace && menuRendered) {
@@ -574,12 +638,35 @@ function selectStartupPortrait(cols: number): StartupPortrait {
   return STARTUP_PORTRAITS.find((portrait) => portrait.width <= cols) ?? MOBILE_STARTUP_PORTRAIT;
 }
 
-function buildMenuLines(selectedOptionIndex: number): Array<MenuLine> {
+async function writeDemoNotice(term: TerminalApi, needsDownload: boolean) {
+  const paragraphs = needsDownload ? [...DEMO_NOTICE, DEMO_DOWNLOAD_NOTICE] : DEMO_NOTICE;
+  const lines = paragraphs.flatMap((paragraph) => ["", ...wrapWords(paragraph, term.cols)]);
+
+  await writeAsync(term, `\r\n\x1b[32m${DEMO_TITLE}\x1b[0m\r\n${lines.join("\r\n")}\r\n`);
+}
+
+function wrapWords(text: string, cols: number) {
+  const lines: Array<string> = [];
+  let line = "";
+
+  for (const word of text.split(" ")) {
+    if (line && line.length + 1 + word.length > cols) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = line ? `${line} ${word}` : word;
+    }
+  }
+
+  return [...lines, line];
+}
+
+function buildMenuLines(options: Array<MenuOption>, selectedOptionIndex: number): Array<MenuLine> {
   return [
     {
       text: "Choose an option:",
     },
-    ...MENU_OPTIONS.map((option, index) => ({
+    ...options.map((option, index) => ({
       option,
       text: formatMenuOption(option, index === selectedOptionIndex),
     })),
@@ -629,7 +716,12 @@ function buildMenuLinks(lines: Array<MenuLine>, firstLineNumber: number): Array<
   });
 }
 
-function findMenuOptionAtPoint(term: TerminalApi, clientX: number, clientY: number) {
+function findMenuOptionAtPoint(
+  term: TerminalApi,
+  options: Array<MenuOption>,
+  clientX: number,
+  clientY: number,
+) {
   const hitTargets = Array.from(
     term.element?.querySelectorAll<HTMLElement>(
       ".xterm-rows span, .xterm-accessibility-tree > div",
@@ -639,7 +731,7 @@ function findMenuOptionAtPoint(term: TerminalApi, clientX: number, clientY: numb
   return (
     hitTargets
       .map((element) => ({
-        option: MENU_OPTIONS.find((option) =>
+        option: options.find((option) =>
           (element.textContent ?? "").includes(`${option.id}. ${option.label}`),
         ),
         rect: element.getBoundingClientRect(),
