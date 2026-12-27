@@ -83,7 +83,7 @@ function CvRoute() {
             className="w-fit -ml-2.5"
           >
             <RiArrowLeftLine aria-hidden="true" />
-            Assistant
+            Home
           </Button>
         }
       />

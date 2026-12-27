@@ -47,7 +47,7 @@ test("unknown route renders the app not found page", async ({ page }) => {
 
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await expect(page.getByText("This site does not have a page")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Assistant" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Home" })).toBeVisible();
   await expect(page.locator("p").filter({ hasText: "Not Found" })).toHaveCount(0);
 });
 

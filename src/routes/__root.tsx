@@ -161,7 +161,7 @@ function NotFoundRoute() {
           </p>
           <Button nativeButton={false} render={<Link to="/" />}>
             <RiArrowLeftLine aria-hidden="true" />
-            Assistant
+            Home
           </Button>
         </section>
       </PageContent>

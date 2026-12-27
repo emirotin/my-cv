@@ -48,7 +48,7 @@ function EvalRoute() {
           <div className="flex flex-wrap items-center gap-2">
             <Button nativeButton={false} render={<Link to="/" />} variant="outline">
               <RiArrowLeftLine aria-hidden="true" />
-              Assistant
+              Home
             </Button>
             <ThemeSwitcher />
           </div>
