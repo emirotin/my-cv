@@ -15,9 +15,12 @@ async function expectTerminalMenuReady(page: Page) {
 }
 
 test("cv route returns server-rendered html", async ({ page }) => {
-  const response = await page.goto("/cv");
-  expect(response?.ok()).toBe(true);
-  expect(await response?.text()).toContain("<h1");
+  // Fetched separately: a Vite dev reload can discard the body of the page's own response.
+  const response = await page.request.get("/cv");
+  expect(response.ok()).toBe(true);
+  expect(await response.text()).toContain("<h1");
+
+  await page.goto("/cv");
   await expect(page.getByRole("heading", { exact: true, name: "Eugene Mirotin" })).toBeVisible();
   await expect(page.getByText("Staff Software Engineer")).toBeVisible();
   await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
