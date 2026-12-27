@@ -1,33 +1,27 @@
 import { CONTACT_TERMINAL_TEXT } from "@/lib/contact";
+import { readPartialAnswer, trimConversation } from "@/lib/assistant-conversation";
 import {
-  ACTION_RESPONSE_SCHEMA,
+  ASSISTANT_CONTEXT_WINDOW,
+  ASSISTANT_MAX_TOKENS,
+  ASSISTANT_MODEL_ID,
+  ASSISTANT_MODEL_ID_WITHOUT_F16,
   buildActionSystemPrompt,
+  buildAssistantRequest,
   parseActionResponse,
+  type ActionResponse,
 } from "@/lib/eval-config";
 import {
   createWebLlmEngine,
+  type ChatMessage,
   type InitProgress,
   type WebLlmEngine,
 } from "@/lib/webllm-worker-client";
-
-type ChatRole = "assistant" | "system" | "user";
-
-type ChatMessage = {
-  role: ChatRole;
-  content: string;
-};
 
 export type AssistantTerminalApi = {
   focus: () => void;
   onData: (callback: (data: string) => void) => { dispose: () => void };
   write: (data: string, callback?: () => void) => void;
   writeln: (data: string, callback?: () => void) => void;
-};
-
-type AssistantTool = {
-  name: string;
-  description: string;
-  run: () => Promise<string>;
 };
 
 type RecruiterAssistantSessionOptions = {
@@ -38,13 +32,10 @@ type RecruiterAssistantSessionOptions = {
 const GREETING =
   "I am the personal assistant for Eugene Mirotin, a Staff Software Engineer based in Tallinn who builds autonomous AI agents. I can answer recruiter questions from Eugene's CV and provide Eugene's contact details when it is time to follow up.";
 
-const DEFAULT_MODEL_ID = "Qwen2.5-1.5B-Instruct-q4f32_1-MLC";
-
-const PREFERRED_MODELS = [
-  DEFAULT_MODEL_ID,
-  "Llama-3.2-1B-Instruct-q4f32_1-MLC",
-  "Phi-3.5-mini-instruct-q4f16_1-MLC",
-];
+// The CV averages over four characters per token, so this leaves a margin for denser text.
+const MAX_CONVERSATION_CHARS = (ASSISTANT_CONTEXT_WINDOW - ASSISTANT_MAX_TOKENS) * 3.5;
+const ASSISTANT_PREFIX = "\x1b[36massistant>\x1b[0m ";
+const UNSUPPORTED_ANSWER = "I do not see a directly supported answer in Eugene's CV.";
 const MIN_WEBLLM_STORAGE_BUFFERS_PER_SHADER_STAGE = 10;
 
 export function startRecruiterAssistantSession({
@@ -61,21 +52,13 @@ export function startRecruiterAssistantSession({
   let lastProgressPercent = -1;
   let renderedLoadingMessageCount = 0;
   const loadingMessages: Array<string> = [];
-  const messages: Array<ChatMessage> = [
+  let messages: Array<ChatMessage> = [
     {
       role: "system",
       content: buildActionSystemPrompt(cvMarkdown),
     },
-    {
-      role: "assistant",
-      content: JSON.stringify({
-        answer: GREETING,
-        kind: "answer",
-        tool: null,
-      }),
-    },
+    toAssistantMessage({ kind: "answer", answer: GREETING }),
   ];
-  const tools = createAssistantTools();
 
   term.focus();
   writeBanner(term);
@@ -235,88 +218,115 @@ export function startRecruiterAssistantSession({
       content: userText,
     });
 
-    const commandResult = await maybeRunLocalCommand(userText, tools);
-    if (commandResult) {
-      writeSystem(term, commandResult);
-      messages.push({
-        role: "assistant",
-        content: JSON.stringify({
-          answer: null,
-          kind: "tool",
-          tool: "send_email",
-        }),
-      });
+    if (isEmailToolRequest(userText)) {
+      await sendContactDetails(term);
       return;
     }
 
     const engine = await getEngine();
     if (!engine) {
-      const fallback = buildFallbackAnswer(userText, cvMarkdown);
-      writeAssistant(term, fallback);
-      messages.push({
-        role: "assistant",
-        content: JSON.stringify({
-          answer: fallback,
-          kind: "answer",
-          tool: null,
-        }),
-      });
+      answerFromCvSearch(term, userText);
       return;
     }
 
     writeSystem(term, "Thinking locally in this browser...");
-    const response = await engine.chat.completions.create({
-      max_tokens: 520,
-      messages,
-      response_format: {
-        schema: ACTION_RESPONSE_SCHEMA,
-        type: "json_object",
-      },
-      temperature: 0,
-    });
-    const rawReply =
-      response.choices.at(0)?.message?.content?.trim() ??
-      "I could not produce a useful answer from the local model.";
-    const action = parseActionResponse(rawReply);
+    const answerStream = createAnswerStream(term);
+    let raw: string;
+
+    try {
+      raw = await generateReply(engine, answerStream.update);
+    } catch (error) {
+      answerStream.end();
+      writeSystem(term, `The local model could not answer: ${getErrorMessage(error)}`);
+      answerFromCvSearch(term, userText);
+      return;
+    }
+
+    // A reply cut off by the length limit is not valid JSON, but its text is still useful.
+    const partialAnswer = readPartialAnswer(raw);
+    const action =
+      parseActionResponse(raw) ??
+      (partialAnswer ? { kind: "answer" as const, answer: `${partialAnswer}...` } : null);
 
     if (!action) {
-      const fallback =
-        "I could not parse the local model response, so I am falling back to CV search for this answer.";
-      writeSystem(term, fallback);
-      const answer = buildFallbackAnswer(userText, cvMarkdown);
-      writeAssistant(term, answer);
-      messages.push({
-        role: "assistant",
-        content: JSON.stringify({
-          answer,
-          kind: "answer",
-          tool: null,
-        }),
-      });
+      writeSystem(term, "I could not read the local model's reply, so I searched the CV instead.");
+      answerFromCvSearch(term, userText);
       return;
     }
 
-    messages.push({
-      role: "assistant",
-      content: JSON.stringify(action),
-    });
+    if (action.kind === "contact") {
+      answerStream.end();
+      await sendContactDetails(term);
+      return;
+    }
 
-    if (action.kind === "tool") {
-      const toolName = action.tool;
-      const tool = toolName ? tools.get(toolName) : undefined;
-      if (!tool) {
-        writeSystem(term, `Tool is not available: ${toolName ?? "unknown"}`);
-        return;
+    const answer = action.answer.trim() ? action.answer : UNSUPPORTED_ANSWER;
+    answerStream.update(answer);
+    answerStream.end();
+    messages.push(toAssistantMessage({ kind: "answer", answer }));
+  }
+
+  async function generateReply(engine: WebLlmEngine, onAnswer: (answer: string) => void) {
+    const generate = async () => {
+      let raw = "";
+      const response = await engine.chat.completions.create(
+        buildAssistantRequest(engine.modelId, messages),
+        (delta) => {
+          raw += delta;
+          onAnswer(readPartialAnswer(raw));
+        },
+      );
+
+      return response.choices.at(0)?.message?.content?.trim() ?? "";
+    };
+
+    messages = trimConversation(messages, MAX_CONVERSATION_CHARS);
+
+    try {
+      return await generate();
+    } catch (error) {
+      // Text with many tokens per character can still overflow: retry with the question alone.
+      if (!/context window/i.test(getErrorMessage(error)) || messages.length <= 2) {
+        throw error;
       }
 
-      writeSystem(term, await tool.run());
-      return;
+      messages = [...messages.slice(0, 1), ...messages.slice(-1)];
+      return generate();
     }
+  }
 
-    writeAssistant(
-      term,
-      action.answer ?? "I do not see a directly supported answer in Eugene's CV.",
-    );
+  async function sendContactDetails(term: AssistantTerminalApi) {
+    writeSystem(term, await runSendEmailTool());
+    messages.push(toAssistantMessage({ kind: "contact", answer: "" }));
+  }
+
+  function answerFromCvSearch(term: AssistantTerminalApi, userText: string) {
+    const answer = buildFallbackAnswer(userText, cvMarkdown);
+    writeAssistant(term, answer);
+    messages.push(toAssistantMessage({ kind: "answer", answer }));
+  }
+
+  /** Prints an answer as it grows; `update` takes the full text so far. */
+  function createAnswerStream(term: AssistantTerminalApi) {
+    let written = "";
+
+    return {
+      end() {
+        if (written && !disposed) {
+          term.writeln("");
+        }
+        written = "";
+      },
+      update(answer: string) {
+        const text = formatForTerminal(answer);
+        if (disposed || !text.startsWith(written) || text === written) {
+          return;
+        }
+
+        term.write(`${written ? "" : ASSISTANT_PREFIX}${text.slice(written.length)}`);
+        written = text;
+      },
+    };
   }
 
   async function getEngine() {
@@ -344,16 +354,11 @@ export function startRecruiterAssistantSession({
   };
 }
 
-function createAssistantTools() {
-  const tools = new Map<string, AssistantTool>();
-
-  tools.set("send_email", {
-    name: "send_email",
-    description: "Print Eugene's email address and the suggested subject line.",
-    run: runSendEmailTool,
-  });
-
-  return tools;
+function toAssistantMessage(action: ActionResponse): ChatMessage {
+  return {
+    role: "assistant",
+    content: JSON.stringify(action),
+  };
 }
 
 export async function runSendEmailTool() {
@@ -374,8 +379,9 @@ async function loadCompatibleWebLlm(onProgress: (progress: InitProgress) => void
   }
 
   return createWebLlmEngine({
+    contextWindowSize: ASSISTANT_CONTEXT_WINDOW,
+    modelId: compatibility.supportsF16 ? ASSISTANT_MODEL_ID : ASSISTANT_MODEL_ID_WITHOUT_F16,
     onProgress,
-    preferredModelIds: PREFERRED_MODELS,
   });
 }
 
@@ -412,16 +418,8 @@ async function getWebLlmGpuCompatibility() {
 
   return {
     status: "compatible" as const,
+    supportsF16: adapter.features.has("shader-f16"),
   };
-}
-
-async function maybeRunLocalCommand(text: string, tools: Map<string, AssistantTool>) {
-  if (!isEmailToolRequest(text)) {
-    return null;
-  }
-
-  const tool = tools.get("send_email");
-  return tool?.run() ?? null;
 }
 
 function isEmailToolRequest(text: string) {
@@ -489,7 +487,7 @@ function writeBanner(term: AssistantTerminalApi) {
 }
 
 function writeAssistant(term: AssistantTerminalApi, text: string) {
-  term.writeln(`\x1b[36massistant>\x1b[0m ${formatForTerminal(text)}`);
+  term.writeln(`${ASSISTANT_PREFIX}${formatForTerminal(text)}`);
 }
 
 function writeSystem(term: AssistantTerminalApi, text: string) {

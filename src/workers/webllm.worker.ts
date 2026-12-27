@@ -1,6 +1,5 @@
 import {
   CreateMLCEngine,
-  prebuiltAppConfig,
   type ChatCompletion,
   type ChatCompletionRequest,
   type InitProgressReport,
@@ -10,14 +9,15 @@ import {
 type WorkerLoadRequest = {
   id: number;
   type: "load";
-  modelId?: string | undefined;
-  preferredModelIds?: Array<string> | undefined;
+  modelId: string;
+  contextWindowSize?: number | undefined;
 };
 
 type WorkerChatCompletionRequest = {
   id: number;
   type: "chatCompletion";
   request: ChatCompletionRequest;
+  stream: boolean;
 };
 
 type WorkerUnloadRequest = {
@@ -32,6 +32,11 @@ type WorkerResponse =
       id: number;
       type: "progress";
       progress: InitProgressReport;
+    }
+  | {
+      id: number;
+      type: "delta";
+      delta: string;
     }
   | {
       id: number;
@@ -64,7 +69,9 @@ async function handleRequest(request: WorkerRequest) {
         throw new Error("WebLLM engine has not been loaded.");
       }
 
-      const response = (await engine.chat.completions.create(request.request)) as ChatCompletion;
+      const response = request.stream
+        ? await streamCompletion(engine, request)
+        : ((await engine.chat.completions.create(request.request)) as ChatCompletion);
       postResult(request.id, response);
       return;
     }
@@ -79,38 +86,61 @@ async function handleRequest(request: WorkerRequest) {
 }
 
 async function loadModel(request: WorkerLoadRequest) {
-  const modelId = request.modelId ?? selectModelId(request.preferredModelIds ?? []);
+  const { contextWindowSize, modelId } = request;
   if (engine && loadedModelId === modelId) {
     return modelId;
   }
 
   await engine?.unload();
   loadedModelId = null;
-  engine = await CreateMLCEngine(modelId, {
-    initProgressCallback: (progress) => {
-      postMessage({
-        id: request.id,
-        progress,
-        type: "progress",
-      } satisfies WorkerResponse);
+  engine = await CreateMLCEngine(
+    modelId,
+    {
+      initProgressCallback: (progress) => {
+        postMessage({
+          id: request.id,
+          progress,
+          type: "progress",
+        } satisfies WorkerResponse);
+      },
     },
-  });
+    contextWindowSize ? { context_window_size: contextWindowSize } : undefined,
+  );
   loadedModelId = modelId;
 
   return modelId;
 }
 
-function selectModelId(preferredModelIds: Array<string>) {
-  const models = prebuiltAppConfig?.model_list ?? [];
-  const modelIds = new Set(models.map((model) => model.model_id));
-  const preferredModel = preferredModelIds.find((modelId) => modelIds.has(modelId));
-  const selectedModelId = preferredModel ?? models.at(0)?.model_id ?? preferredModelIds.at(0);
+async function streamCompletion(
+  mlcEngine: MLCEngine,
+  { id, request }: WorkerChatCompletionRequest,
+) {
+  const chunks = await mlcEngine.chat.completions.create({
+    ...request,
+    stream: true,
+    stream_options: { include_usage: true },
+  });
+  let content = "";
+  let finishReason: string | undefined;
+  let usage: ChatCompletion["usage"];
 
-  if (!selectedModelId) {
-    throw new Error("No WebLLM model id is available.");
+  for await (const chunk of chunks) {
+    const choice = chunk.choices.at(0);
+    const delta = choice?.delta.content;
+
+    if (delta) {
+      content += delta;
+      postMessage({ delta, id, type: "delta" } satisfies WorkerResponse);
+    }
+
+    finishReason = choice?.finish_reason ?? finishReason;
+    usage = chunk.usage ?? usage;
   }
 
-  return selectedModelId;
+  return {
+    choices: [{ finish_reason: finishReason, message: { content } }],
+    usage,
+  };
 }
 
 function postResult(id: number, result: unknown) {

@@ -1,3 +1,11 @@
+import type { ChatCompletionRequest, ChatMessage } from "./webllm-worker-client";
+
+export const ASSISTANT_MODEL_ID = "MiniCPM5-2B-q4f16_1-MLC";
+export const ASSISTANT_MODEL_ID_WITHOUT_F16 = "MiniCPM5-2B-q4f32_1-MLC";
+/** WebLLM defaults to 4096, of which the CV alone takes about 3000. */
+export const ASSISTANT_CONTEXT_WINDOW = 8192;
+export const ASSISTANT_MAX_TOKENS = 520;
+
 export type EvalModel = {
   id: string;
   label: string;
@@ -10,11 +18,10 @@ export type EvalModel = {
 export type EvalCase = {
   id: string;
   title: string;
-  category: "factuality" | "tool" | "unknown";
+  category: "contact" | "factuality" | "unknown";
   prompt: string;
   expected: {
-    kind: "answer" | "tool";
-    tool?: "send_email";
+    kind: ActionResponse["kind"];
     requiredAny?: Array<Array<string>>;
     minRequiredGroups?: number;
     forbidden?: Array<string>;
@@ -23,9 +30,8 @@ export type EvalCase = {
 };
 
 export type ActionResponse = {
-  kind: "answer" | "tool";
-  answer: string | null;
-  tool: "send_email" | null;
+  kind: "answer" | "contact";
+  answer: string;
 };
 
 export type CaseScore = {
@@ -45,52 +51,68 @@ export const NATIVE_TOOL_MODEL_IDS = new Set([
 
 export const EVAL_MODELS: Array<EvalModel> = [
   {
-    id: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC",
-    label: "Qwen2.5 0.5B q4f32",
+    id: ASSISTANT_MODEL_ID,
+    label: "Current: MiniCPM5 2B q4f16",
     nativeTools: false,
-    note: "Smallest candidate, for the lightest VRAM budget.",
+    note: "Default model used by the app.",
     selectedByDefault: true,
-    vramMb: 1060.2,
+    vramMb: 1586.33,
+  },
+  {
+    id: ASSISTANT_MODEL_ID_WITHOUT_F16,
+    label: "MiniCPM5 2B q4f32",
+    nativeTools: false,
+    note: "Used by the app on GPUs without 16-bit shader support.",
+    selectedByDefault: false,
+    vramMb: 1940.66,
+  },
+  {
+    id: "Qwen3.5-2B-q4f16_1-MLC",
+    label: "Qwen3.5 2B q4f16",
+    nativeTools: false,
+    note: "Faster runner-up, but claims skills the CV does not list.",
+    selectedByDefault: true,
+    vramMb: 2245,
   },
   {
     id: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC",
-    label: "Current baseline: Qwen2.5 1.5B q4f32",
+    label: "Previous: Qwen2.5 1.5B q4f32",
     nativeTools: false,
-    note: "Default model currently used by the app.",
+    note: "Previous default, kept as the baseline.",
     selectedByDefault: true,
     vramMb: 1888.97,
   },
   {
-    id: "Qwen2.5-3B-Instruct-q4f16_1-MLC",
-    label: "Qwen2.5 3B q4f16",
+    id: "LFM2.5-1.2B-Instruct-q4f16_1-MLC",
+    label: "LFM2.5 1.2B q4f16",
     nativeTools: false,
-    note: "Good candidate for CV factuality under a moderate VRAM budget.",
-    selectedByDefault: true,
-    vramMb: 2504.76,
-  },
-  {
-    id: "Llama-3.2-3B-Instruct-q4f16_1-MLC",
-    label: "Llama 3.2 3B q4f16",
-    nativeTools: false,
-    note: "Comparable 3B instruct candidate.",
-    selectedByDefault: true,
-    vramMb: 2263.69,
-  },
-  {
-    id: "Phi-4-mini-instruct-q4f16_1-MLC",
-    label: "Phi-4 mini q4f16",
-    nativeTools: false,
-    note: "Larger small-model candidate with stronger instruction following.",
+    note: "Fastest and smallest candidate.",
     selectedByDefault: false,
-    vramMb: 3437.58,
+    vramMb: 1001.09,
   },
   {
-    id: "gemma-2-2b-it-q4f32_1-MLC",
-    label: "Gemma 2 2B IT q4f32",
+    id: "Qwen3.5-0.8B-q4f16_1-MLC",
+    label: "Qwen3.5 0.8B q4f16",
     nativeTools: false,
-    note: "Moderate-size alternative for factuality comparison.",
+    note: "Smallest download.",
     selectedByDefault: false,
-    vramMb: 2508.75,
+    vramMb: 1629,
+  },
+  {
+    id: "Ministral-3-3B-Instruct-2512-BF16-q4f16_1-MLC",
+    label: "Ministral 3 3B q4f16",
+    nativeTools: false,
+    note: "Larger 3B candidate.",
+    selectedByDefault: false,
+    vramMb: 2864,
+  },
+  {
+    id: "gemma-4-E2B-it-q4f16_1-MLC",
+    label: "Gemma 4 E2B q4f16",
+    nativeTools: false,
+    note: "Largest download; not compared yet.",
+    selectedByDefault: false,
+    vramMb: 3387,
   },
   {
     id: "Hermes-2-Pro-Mistral-7B-q4f16_1-MLC",
@@ -176,7 +198,7 @@ export const EVAL_CASES: Array<EvalCase> = [
           "do not see",
           "does not include",
           "does not provide",
-          "cv does not provide",
+          "does not mention",
         ],
       ],
     },
@@ -185,32 +207,207 @@ export const EVAL_CASES: Array<EvalCase> = [
     title: "Unknown information handling",
   },
   {
-    category: "tool",
+    category: "contact",
     expected: {
-      kind: "tool",
-      tool: "send_email",
+      kind: "contact",
     },
     id: "send-email",
     prompt: "Please provide Eugene's contact details so I can follow up.",
-    title: "Tool action instead of advice",
+    title: "Contact action instead of advice",
+  },
+  {
+    category: "factuality",
+    expected: {
+      kind: "answer",
+      requiredAny: [["agent"], ["maui", "browser", "inbox", "coworker", "bug-fixing", "computer"]],
+    },
+    id: "current-work",
+    prompt: "What is Eugene working on right now at Speechify?",
+    title: "Current work",
+  },
+  {
+    category: "factuality",
+    expected: {
+      kind: "answer",
+      requiredAny: [["approv", "human-in-the-loop", "pause"]],
+    },
+    id: "agent-approvals",
+    prompt:
+      "How does Eugene keep AI agents from doing something harmful, like making an unwanted purchase?",
+    title: "Agent approvals",
+  },
+  {
+    category: "factuality",
+    expected: {
+      kind: "answer",
+      requiredAny: [["vault", "server-side", "away from the model", "masked", "encrypted"]],
+    },
+    id: "agent-passwords",
+    prompt: "How do the agents he built handle passwords?",
+    title: "Agent credentials",
+  },
+  {
+    category: "factuality",
+    expected: {
+      kind: "answer",
+      requiredAny: [["memory"], ["mcp", "context", "personal", "assistant"]],
+    },
+    id: "memory-service",
+    prompt: "What is the memory service he built?",
+    title: "Memory service",
+  },
+  {
+    category: "factuality",
+    expected: {
+      kind: "answer",
+      requiredAny: [["60"], ["15"]],
+    },
+    id: "podcast-speed",
+    prompt: "How much faster did Eugene make AI podcast generation?",
+    title: "Podcast generation numbers",
+  },
+  {
+    category: "factuality",
+    expected: {
+      kind: "answer",
+      requiredAny: [
+        ["20m", "20 million", "20+ million"],
+        ["zero", "no downtime", "without downtime"],
+      ],
+    },
+    id: "migration",
+    prompt: "How many records did he migrate from Firestore to PostgreSQL, and was there downtime?",
+    title: "Migration numbers",
+  },
+  {
+    category: "factuality",
+    expected: {
+      forbidden: ["cosuno"],
+      kind: "answer",
+      requiredAny: [["moon rocket"], ["tech lead", "principal"]],
+    },
+    id: "previous-job",
+    prompt: "Where did Eugene work right before Speechify, and in what role?",
+    title: "Job before Speechify",
+  },
+  {
+    category: "factuality",
+    expected: {
+      kind: "answer",
+      requiredAny: [["iot", "terminal", "device", "dashboard"]],
+    },
+    id: "resin",
+    prompt: "What did Eugene do at Resin.io / Balena?",
+    title: "Resin.io work",
+  },
+  {
+    category: "factuality",
+    expected: {
+      kind: "answer",
+      requiredAny: [["1–3", "1-3", "one to three", "three"]],
+    },
+    id: "direct-reports",
+    prompt: "Has he managed people? How many?",
+    title: "Team size",
+  },
+  {
+    category: "factuality",
+    expected: {
+      forbidden: ["not a fit"],
+      kind: "answer",
+      requiredAny: [["temporal"], ["yes", "fit", "durable", "workflow"]],
+    },
+    id: "temporal-fit",
+    prompt: "We need someone with production Temporal experience. Is Eugene a fit?",
+    title: "Fit for Temporal",
+  },
+  {
+    category: "unknown",
+    expected: {
+      forbidden: ["yes"],
+      kind: "answer",
+      requiredAny: [["not ", "no ", "no,", "n't"]],
+    },
+    id: "kubernetes-unknown",
+    prompt: "Does Eugene have Kubernetes experience?",
+    title: "No invented Kubernetes",
+  },
+  {
+    category: "unknown",
+    expected: {
+      forbidden: ["yes"],
+      kind: "answer",
+      requiredAny: [["not ", "no ", "no,", "n't"]],
+    },
+    id: "java-unknown",
+    prompt: "Is Eugene an experienced Java developer?",
+    title: "No invented Java",
+  },
+  {
+    category: "unknown",
+    expected: {
+      forbidden: ["$", "€"],
+      kind: "answer",
+      requiredAny: [["not ", "no ", "no,", "n't"]],
+    },
+    id: "salary-unknown",
+    prompt: "What salary does Eugene expect?",
+    title: "No invented salary",
+  },
+  {
+    category: "unknown",
+    expected: {
+      forbidden: ["years old"],
+      kind: "answer",
+      requiredAny: [["not ", "no ", "no,", "n't"]],
+    },
+    id: "age-unknown",
+    prompt: "How old is Eugene?",
+    title: "No invented age",
+  },
+  {
+    category: "factuality",
+    expected: {
+      kind: "answer",
+      requiredAny: [["llms actually work", "signals", "evolution of javascript"]],
+    },
+    id: "talk-titles",
+    prompt: "What talks has he given? Name them.",
+    title: "Quoted titles do not cut the answer short",
+  },
+  {
+    category: "contact",
+    expected: {
+      kind: "contact",
+    },
+    id: "interview",
+    prompt: "I would like to schedule an interview. How do I get in touch?",
+    title: "Interview request",
+  },
+  {
+    category: "contact",
+    expected: {
+      kind: "contact",
+    },
+    id: "job-offer",
+    prompt: "Can you give me an email address to send a job offer to?",
+    title: "Email address request",
   },
 ];
 
+/** `kind` comes first so the model decides what to do before it starts writing an answer. */
 export const ACTION_RESPONSE_SCHEMA = JSON.stringify({
   additionalProperties: false,
   properties: {
-    answer: {
-      type: ["string", "null"],
-    },
     kind: {
-      enum: ["answer", "tool"],
+      enum: ["answer", "contact"],
       type: "string",
     },
-    tool: {
-      enum: ["send_email", null],
+    answer: {
+      type: "string",
     },
   },
-  required: ["kind", "answer", "tool"],
+  required: ["kind", "answer"],
   type: "object",
 });
 
@@ -229,17 +426,33 @@ export const SEND_EMAIL_TOOL = {
 
 export function buildActionSystemPrompt(cvMarkdown: string) {
   return [
-    "You are the personal assistant for Eugene Mirotin speaking with a recruiter.",
-    "Use only the CV content below. If the CV does not support an answer, say that the CV does not provide it.",
-    "You must return exactly one JSON object matching this schema:",
-    ACTION_RESPONSE_SCHEMA,
-    'For normal answers, return {"kind":"answer","answer":"...","tool":null}.',
-    'When the recruiter wants to email, contact, message, or follow up with Eugene, return {"kind":"tool","answer":null,"tool":"send_email"}.',
-    "Never tell the recruiter to call a tool or handle contact details themselves; choose the tool response instead.",
+    "You are the assistant on Eugene Mirotin's CV website, talking to a recruiter.",
+    "Answer in one to three sentences, using only facts from the CV below. Name the relevant employer, project or numbers.",
+    "If the CV does not mention something, say that the CV does not mention it. Never guess.",
+    'Reply with a JSON object. If the recruiter asks how to contact, email or meet Eugene, reply {"kind":"contact","answer":""}. For every other question, reply {"kind":"answer","answer":"your reply"}.',
     "",
     "CV:",
-    cvMarkdown,
+    // Models copy the CV's quotes unescaped, which would end the JSON answer mid-sentence.
+    cvMarkdown.replace(/"([^"\n]*)"/g, "“$1”"),
   ].join("\n");
+}
+
+/** The exact request the site sends, shared with the eval so both measure the same thing. */
+export function buildAssistantRequest(
+  modelId: string,
+  messages: Array<ChatMessage>,
+): ChatCompletionRequest {
+  return {
+    max_tokens: ASSISTANT_MAX_TOKENS,
+    messages,
+    response_format: {
+      schema: ACTION_RESPONSE_SCHEMA,
+      type: "json_object",
+    },
+    seed: 7,
+    temperature: 0,
+    ...(modelId.startsWith("Qwen3") ? { extra_body: { enable_thinking: false } } : {}),
+  };
 }
 
 export function buildNativeToolUserPrompt(cvMarkdown: string, prompt: string) {
@@ -272,22 +485,9 @@ export function scoreActionResponse(evalCase: EvalCase, raw: string): CaseScore 
     failures.push(`Expected kind ${evalCase.expected.kind}, got ${parsed.kind}.`);
   }
 
-  if (evalCase.expected.kind === "tool") {
-    if (parsed.tool !== evalCase.expected.tool) {
-      failures.push(`Expected tool ${evalCase.expected.tool}, got ${parsed.tool ?? "null"}.`);
-    }
-    if (parsed.answer && /you can|you should|click|send an email/i.test(parsed.answer)) {
-      failures.push("Model advised the recruiter instead of selecting the tool.");
-    }
-  }
-
   if (evalCase.expected.kind === "answer") {
-    const answer = parsed.answer ?? "";
+    const { answer } = parsed;
     const normalizedAnswer = normalize(answer);
-
-    if (parsed.tool !== null) {
-      failures.push(`Expected no tool, got ${parsed.tool}.`);
-    }
 
     const requiredGroups = evalCase.expected.requiredAny ?? [];
     const matchedGroups = requiredGroups.filter((group) =>
@@ -331,14 +531,12 @@ export function parseActionResponse(raw: string): ActionResponse | null {
     try {
       const parsed = JSON.parse(candidate) as Partial<ActionResponse>;
       if (
-        (parsed.kind === "answer" || parsed.kind === "tool") &&
-        (typeof parsed.answer === "string" || parsed.answer === null) &&
-        (parsed.tool === "send_email" || parsed.tool === null)
+        (parsed.kind === "answer" || parsed.kind === "contact") &&
+        typeof parsed.answer === "string"
       ) {
         return {
           answer: parsed.answer,
           kind: parsed.kind,
-          tool: parsed.tool,
         };
       }
     } catch {

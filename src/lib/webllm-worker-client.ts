@@ -37,13 +37,21 @@ export type ChatCompletionResponse = {
       }>;
     };
   }>;
+  usage?: {
+    prompt_tokens: number;
+    completion_tokens: number;
+  };
 };
 
 export type WebLlmEngine = {
   modelId: string;
   chat: {
     completions: {
-      create: (request: ChatCompletionRequest) => Promise<ChatCompletionResponse>;
+      /** Pass `onDelta` to stream: it receives each piece of text as the model writes it. */
+      create: (
+        request: ChatCompletionRequest,
+        onDelta?: (delta: string) => void,
+      ) => Promise<ChatCompletionResponse>;
     };
   };
   unload: () => Promise<void>;
@@ -51,22 +59,23 @@ export type WebLlmEngine = {
 };
 
 type CreateWebLlmEngineOptions = {
-  modelId?: string | undefined;
-  preferredModelIds?: Array<string> | undefined;
+  modelId: string;
+  contextWindowSize?: number | undefined;
   onProgress?: (progress: InitProgress) => void;
 };
 
 type WorkerLoadRequest = {
   id: number;
   type: "load";
-  modelId?: string | undefined;
-  preferredModelIds?: Array<string> | undefined;
+  modelId: string;
+  contextWindowSize?: number | undefined;
 };
 
 type WorkerChatCompletionRequest = {
   id: number;
   type: "chatCompletion";
   request: ChatCompletionRequest;
+  stream: boolean;
 };
 
 type WorkerUnloadRequest = {
@@ -85,6 +94,12 @@ type WorkerProgressResponse = {
   progress: InitProgress;
 };
 
+type WorkerDeltaResponse = {
+  id: number;
+  type: "delta";
+  delta: string;
+};
+
 type WorkerResultResponse = {
   id: number;
   type: "result";
@@ -97,18 +112,26 @@ type WorkerErrorResponse = {
   error: string;
 };
 
-type WorkerResponse = WorkerProgressResponse | WorkerResultResponse | WorkerErrorResponse;
+type WorkerResponse =
+  | WorkerProgressResponse
+  | WorkerDeltaResponse
+  | WorkerResultResponse
+  | WorkerErrorResponse;
 
-type PendingRequest = {
-  onProgress: ((progress: InitProgress) => void) | undefined;
+type RequestListeners = {
+  onDelta?: ((delta: string) => void) | undefined;
+  onProgress?: ((progress: InitProgress) => void) | undefined;
+};
+
+type PendingRequest = RequestListeners & {
   reject: (reason?: unknown) => void;
   resolve: (value: unknown) => void;
 };
 
 export async function createWebLlmEngine({
+  contextWindowSize,
   modelId,
   onProgress,
-  preferredModelIds,
 }: CreateWebLlmEngineOptions): Promise<WebLlmEngine> {
   const worker = new Worker(new URL("../workers/webllm.worker.ts", import.meta.url), {
     type: "module",
@@ -116,21 +139,25 @@ export async function createWebLlmEngine({
   const client = new WebLlmWorkerClient(worker);
   const loadResult = (await client.request(
     {
+      contextWindowSize,
       modelId,
-      preferredModelIds,
       type: "load",
     },
-    onProgress,
+    { onProgress },
   )) as { modelId: string };
 
   return {
     chat: {
       completions: {
-        create: (request) =>
-          client.request({
-            request,
-            type: "chatCompletion",
-          }) as Promise<ChatCompletionResponse>,
+        create: (request, onDelta) =>
+          client.request(
+            {
+              request,
+              stream: onDelta !== undefined,
+              type: "chatCompletion",
+            },
+            { onDelta },
+          ) as Promise<ChatCompletionResponse>,
       },
     },
     modelId: loadResult.modelId,
@@ -160,16 +187,13 @@ class WebLlmWorkerClient {
     });
   }
 
-  request(
-    request: ClientWorkerRequest,
-    onProgress?: (progress: InitProgress) => void,
-  ): Promise<unknown> {
+  request(request: ClientWorkerRequest, listeners: RequestListeners = {}): Promise<unknown> {
     const id = this.nextRequestId;
     this.nextRequestId += 1;
 
     return new Promise((resolve, reject) => {
       this.pendingRequests.set(id, {
-        onProgress,
+        ...listeners,
         reject,
         resolve,
       });
@@ -193,6 +217,11 @@ class WebLlmWorkerClient {
 
     if (response.type === "progress") {
       pendingRequest.onProgress?.(response.progress);
+      return;
+    }
+
+    if (response.type === "delta") {
+      pendingRequest.onDelta?.(response.delta);
       return;
     }
 

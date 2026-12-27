@@ -384,7 +384,7 @@ test("eval page renders copyable report without auto-running in manual mode", as
   await page.goto("/eval?manual=1");
   await expect(page.getByRole("heading", { name: "CV Assistant Model Evaluation" })).toBeVisible();
   await expect(
-    page.locator("label").filter({ hasText: "Current baseline: Qwen2.5 1.5B q4f32" }),
+    page.locator("label").filter({ hasText: "Current: MiniCPM5 2B q4f16" }),
   ).toBeVisible();
   await expect(page.locator("textarea")).toContainText("WebLLM CV Assistant Eval");
 });

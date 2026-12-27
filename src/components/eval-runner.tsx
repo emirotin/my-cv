@@ -8,12 +8,12 @@ import {
   RiStopLine,
 } from "@remixicon/react";
 import {
-  ACTION_RESPONSE_SCHEMA,
   EVAL_CASES,
   EVAL_MODELS,
   NATIVE_TOOL_MODEL_IDS,
   SEND_EMAIL_TOOL,
   buildActionSystemPrompt,
+  buildAssistantRequest,
   buildNativeToolUserPrompt,
   scoreActionResponse,
   type CaseScore,
@@ -23,11 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import {
-  createWebLlmEngine,
-  type ChatCompletionRequest,
-  type WebLlmEngine,
-} from "@/lib/webllm-worker-client";
+import { createWebLlmEngine, type WebLlmEngine } from "@/lib/webllm-worker-client";
 
 type EvalRunnerProps = {
   cvMarkdown: string;
@@ -323,7 +319,7 @@ export function EvalRunner({ cvMarkdown, manual = false }: EvalRunnerProps) {
           <CardContent className="space-y-3 text-sm leading-6 text-muted-foreground">
             <p>
               Main eval path uses WebLLM JSON mode with a strict action object. The app executes
-              tool actions from JSON instead of relying on natural-language instructions.
+              contact actions from JSON instead of relying on natural-language instructions.
             </p>
             <p>
               WebLLM native `tools` are only attempted for models marked as native-tool capable. The
@@ -467,28 +463,16 @@ async function runOneModel(
       }
 
       const caseStartedAt = performance.now();
-      const request: ChatCompletionRequest = {
-        max_tokens: 520,
-        messages: [
-          {
-            content: buildActionSystemPrompt(cvMarkdown),
-            role: "system",
-          },
-          {
-            content: evalCase.prompt,
-            role: "user",
-          },
-        ],
-        response_format: {
-          schema: ACTION_RESPONSE_SCHEMA,
-          type: "json_object",
+      const request = buildAssistantRequest(model.id, [
+        {
+          content: buildActionSystemPrompt(cvMarkdown),
+          role: "system",
         },
-        seed: 7,
-        temperature: 0,
-      };
-      if (model.id.startsWith("Qwen3")) {
-        request.extra_body = { enable_thinking: false };
-      }
+        {
+          content: evalCase.prompt,
+          role: "user",
+        },
+      ]);
 
       const response = await engine.chat.completions.create(request);
       const raw = response.choices.at(0)?.message?.content?.trim() ?? "";
